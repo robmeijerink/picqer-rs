@@ -118,7 +118,7 @@ Use `default-features = false, features = ["native-tls"]` to switch TLS backends
 
 ## Covered
 
-Packagings, shipping providers, shipments, receipts, returns, backorders, tasks, picking containers, webhook subscriptions, stats, webshop orders, fulfilment customers and their reports, the protocol of custom and external shipping providers, picklist batches and their presets, locations, the locations of a product, moving stock, location types and the stock history of locations, templates, users, packing stations, purchase orders, suppliers, picklists, orders, comments, customers (with their addresses and tags), customer fields, order fields, warehouses (with their stock), VAT groups, tags, pricelists, product fields, products (including their tags, pricelist prices, stock, suppliers, parts, compositions, images, warehouse settings, price histories and expected deliveries) and the stock history. Every list has a call for one page and a call that follows all pages. What is left out is listed under [What is not included](#what-is-not-included).
+Packagings, shipping providers, shipments, receipts, returns, backorders, tasks, picking containers, webhook subscriptions, stats, webshop orders, fulfilment customers and their reports, extras for fulfilment customers and their registrations, the protocol of custom and external shipping providers, picklist batches and their presets, locations, the locations of a product, moving stock, location types and the stock history of locations, templates, users, packing stations, purchase orders, suppliers, picklists, orders, comments, customers (with their addresses and tags), customer fields, order fields, warehouses (with their stock), VAT groups, tags, pricelists, product fields, products (including their tags, pricelist prices, stock, suppliers, parts, compositions, images, warehouse settings, price histories and expected deliveries) and the stock history. Every list has a call for one page and a call that follows all pages. What is left out is listed under [What is not included](#what-is-not-included).
 
 ### Money, dates and units
 
@@ -127,6 +127,8 @@ An amount is a `Money`, kept in cents. Picqer stores two decimals and accepts ne
 ### Pages
 
 Picqer returns at most 100 results and pages by `offset`. Some endpoints, such as the one for products, round an offset down to a multiple of 100, and others skip exactly that many results. A `Page` counts whole pages from zero, which works the same on all of them. The calls that follow all pages stop when a page is shorter than 100 results, and fail with `Error::UnexpectedResponse` when a full page comes back identical to the one before it, which means the endpoint ignores the offset.
+
+The higher the offset, the slower Picqer answers. For a large list, the queries of orders, picklists, products, customers, locations, shipments, purchase orders, the stock history and the stock history of locations have `since_id` and `before_id`, which sort by id with the highest first: ask for the first page with `since_id` set to zero, then ask again with `before_id` set to the lowest id of the previous page, until a page is empty. Every page then takes about the same time. Picqer still applies an offset together with these filters.
 
 ### Stock
 
@@ -284,6 +286,12 @@ Picqer does not delete products. `inactivate` is the closest: a product can only
 
 Picqer requires a language when creating one, although its documentation says it is optional, so `NewFulfilmentCustomer::new` takes it. It takes `nl` and `en` as a language, and `de` only when German is an interface language of the account, and refuses `fr`. It does not check the email address, a username without a password or a login without a username, and it takes an unknown shipping profile as none. The shipping profiles are only in a single customer, not in the list. The password is write-only and wiped on drop.
 
+### Fulfilment extras
+
+`fulfilment_extras()` lists and fetches the extras, the extra work done for fulfilment customers, which are made in Picqer. `register` registers one on a picklist, a receipt, a return or, for general work, a fulfilment customer (`ExtraTarget`); `for_target` lists the registrations of one of these, and `registrations` those of all fulfilment customers, with `RegistrationQuery` for a customer, an extra, a status and a period. `update` changes the amount of a registration and `delete` removes it. A registration that was removed, or whose picklist was cancelled, stays listed with that status and can no longer be changed: Picqer answers not found.
+
+Picqer refuses an offset above 10,000 for the extras and their registrations, so `list_all` and `registrations_all` follow the pages with `before_id` instead. An amount is 1 to 99,999 (`ExtraAmount`). Picqer refuses an inactive extra, and a receipt or return that is not for a fulfilment customer, with error code `33`. With `previous_amount`, a change is refused with code `39` when the amount was changed in the meantime, and the current amount is in `ApiError::context`, which Picqer sends as `error_context` here. Picqer takes any value of `inactive` as asking for the inactive extras, so `ExtraQuery::inactive` only sends it when set.
+
 ### Custom and external shipping providers
 
 `shipping_integration` has the types for the protocol Picqer speaks with an endpoint of yours: `ConfigOptions` for the configuration endpoint, `ShipmentRequest::from_slice` for what Picqer sends to make a shipment, and `ShipmentResult` or `ShipmentErrors` as the answer. Answers are built with validating constructors: a list option needs values, a parcel needs its label as a PDF, and file contents are base64 encoded for you. They follow the documentation and its examples; no endpoint of your own is connected to the account this crate was checked against, so none of it was tested against Picqer. The documentation does not give a type for the values of options, nor for `pickup_point_data`, so those stay `serde_json::Value`. It shows the documents of a parcel as a list in one example and as a list of lists in another: answers are written as a list, and both are read.
@@ -308,7 +316,7 @@ PICQER_SUBDOMAIN=... PICQER_API_KEY=... cargo test --test live -- --ignored
 
 The live tests also read a `.env` file in the project root: copy `.env.example` to `.env` and fill it in. Variables that are already set in your environment win over the file. The crate itself never reads `.env`.
 
-The live tests leave behind what Picqer cannot delete: one inactive product, their deactivated hooks and one fulfilment customer, which the next run reuses. With `PICQER_LIVE_CREATE_BATCHES=1` every run also leaves a completed picklist batch.
+The live tests leave behind what Picqer cannot delete: one inactive product, their deactivated hooks and one fulfilment customer, which the next run reuses, and a removed registration of an extra. The test of extras needs an active and an inactive extra, made in Picqer. With `PICQER_LIVE_CREATE_BATCHES=1` every run also leaves a completed picklist batch.
 
 ### Documentation drift
 

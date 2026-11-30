@@ -25,6 +25,8 @@ use crate::types::{CustomerAddressId, CustomerId, TagId};
 pub struct CustomerQuery {
     search: Option<String>,
     customerid: Option<CustomerNumber>,
+    since_id: Option<CustomerId>,
+    before_id: Option<CustomerId>,
 }
 
 impl CustomerQuery {
@@ -44,6 +46,20 @@ impl CustomerQuery {
         self.customerid = Some(customerid);
         self
     }
+
+    /// Lists the customers with a higher `idcustomer` than this one, sorted by `idcustomer` with the
+    /// highest first.
+    pub fn since_id(mut self, id: CustomerId) -> Self {
+        self.since_id = Some(id);
+        self
+    }
+
+    /// Lists the customers with a lower `idcustomer` than this one, sorted by `idcustomer` with the highest
+    /// first.
+    pub fn before_id(mut self, id: CustomerId) -> Self {
+        self.before_id = Some(id);
+        self
+    }
 }
 
 pub(crate) fn list(query: &CustomerQuery, page: Page) -> Call<Vec<Customer>> {
@@ -53,6 +69,12 @@ pub(crate) fn list(query: &CustomerQuery, page: Page) -> Call<Vec<Customer>> {
     }
     if let Some(customerid) = &query.customerid {
         request = request.query("customerid", customerid.as_str());
+    }
+    if let Some(id) = query.since_id {
+        request = request.query("sinceid", id.to_string());
+    }
+    if let Some(id) = query.before_id {
+        request = request.query("beforeid", id.to_string());
     }
     Call::new(page.apply(request))
 }

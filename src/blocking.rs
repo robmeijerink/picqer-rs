@@ -165,6 +165,11 @@ impl Client {
         FulfilmentCustomers { client: self }
     }
 
+    /// Operations on extras for fulfilment customers and their registrations.
+    pub fn fulfilment_extras(&self) -> FulfilmentExtras<'_> {
+        FulfilmentExtras { client: self }
+    }
+
     /// Operations on tasks.
     pub fn tasks(&self) -> Tasks<'_> {
         Tasks { client: self }
@@ -401,6 +406,11 @@ blocking_service!(
     /// Operations on fulfilment customers.
     FulfilmentCustomers,
     crate::fulfilment::fulfilment_customers_methods
+);
+blocking_service!(
+    /// Operations on extras for fulfilment customers and their registrations.
+    FulfilmentExtras,
+    crate::fulfilment_extras::fulfilment_extras_methods
 );
 blocking_service!(
     /// Operations on tasks.

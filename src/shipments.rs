@@ -237,6 +237,8 @@ pub struct ShipmentQuery {
     search: Option<String>,
     since: Option<DateTime>,
     until: Option<DateTime>,
+    since_id: Option<ShipmentId>,
+    before_id: Option<ShipmentId>,
 }
 
 impl ShipmentQuery {
@@ -263,6 +265,20 @@ impl ShipmentQuery {
         self
     }
 
+    /// Lists the shipments with a higher `idshipment` than this one, sorted by `idshipment` with the
+    /// highest first.
+    pub fn since_id(mut self, id: ShipmentId) -> Self {
+        self.since_id = Some(id);
+        self
+    }
+
+    /// Lists the shipments with a lower `idshipment` than this one, sorted by `idshipment` with the highest
+    /// first.
+    pub fn before_id(mut self, id: ShipmentId) -> Self {
+        self.before_id = Some(id);
+        self
+    }
+
     pub(crate) fn pairs(&self) -> Vec<(&'static str, String)> {
         let mut pairs = Vec::new();
         if let Some(search) = &self.search {
@@ -273,6 +289,12 @@ impl ShipmentQuery {
         }
         if let Some(moment) = self.until {
             pairs.push(("untildate", moment.to_string()));
+        }
+        if let Some(id) = self.since_id {
+            pairs.push(("sinceid", id.to_string()));
+        }
+        if let Some(id) = self.before_id {
+            pairs.push(("beforeid", id.to_string()));
         }
         pairs
     }
@@ -503,13 +525,17 @@ mod tests {
         let query = ShipmentQuery::new()
             .search("ABC")
             .since(moment)
-            .until(moment);
+            .until(moment)
+            .since_id(ShipmentId(0))
+            .before_id(ShipmentId(8123412));
         assert_eq!(
             query.pairs(),
             vec![
                 ("search", "ABC".to_owned()),
                 ("sincedate", "2026-11-09 17:20:00".to_owned()),
                 ("untildate", "2026-11-09 17:20:00".to_owned()),
+                ("sinceid", "0".to_owned()),
+                ("beforeid", "8123412".to_owned()),
             ]
         );
     }

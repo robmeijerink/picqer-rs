@@ -134,7 +134,10 @@ fn table(heading: &str, element: ElementRef<'_>) -> Table {
 
 pub fn changelog(html: &str) -> Changelog {
     let document = Html::parse_document(html);
-    let entries = document.select(&selector("h2")).map(text).collect();
+    let entries = document
+        .select(&selector("#content h2"))
+        .map(text)
+        .collect();
     Changelog { entries }
 }
 
@@ -200,8 +203,9 @@ mod tests {
 
     #[test]
     fn the_changelog_keeps_the_dates_of_its_entries() {
-        let html =
-            "<h1>Changelog</h1><h2><a>5 November 2026</a></h2><p>text</p><h2>1 May 2026</h2>";
+        let html = r#"<section id="content"><h1>Changelog</h1><h2><a>5 November 2026</a></h2>
+            <p>text</p><h2>1 May 2026</h2></section>
+            <div class="cookie-consent"><h2>Picqer uses cookies</h2></div>"#;
         assert_eq!(changelog(html).entries, ["5 November 2026", "1 May 2026"]);
     }
 }

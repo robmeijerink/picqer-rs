@@ -337,6 +337,12 @@
         ],
         [
           "idfulfilment_customer"
+        ],
+        [
+          "sinceid"
+        ],
+        [
+          "beforeid"
         ]
       ]
     },

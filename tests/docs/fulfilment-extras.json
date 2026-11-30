@@ -1,0 +1,220 @@
+{
+  "title": "Fulfilment extras",
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/fulfilment/extras"
+    },
+    {
+      "method": "GET",
+      "path": "/fulfilment/extras/{idfulfilment_extra}"
+    },
+    {
+      "method": "GET",
+      "path": "/fulfilment/extras/registrations"
+    },
+    {
+      "method": "GET",
+      "path": "/picklists/{idpicklist}/extras"
+    },
+    {
+      "method": "POST",
+      "path": "/picklists/{idpicklist}/extras"
+    },
+    {
+      "method": "GET",
+      "path": "/receipts/{idreceipt}/extras"
+    },
+    {
+      "method": "POST",
+      "path": "/receipts/{idreceipt}/extras"
+    },
+    {
+      "method": "GET",
+      "path": "/returns/{idreturn}/extras"
+    },
+    {
+      "method": "POST",
+      "path": "/returns/{idreturn}/extras"
+    },
+    {
+      "method": "GET",
+      "path": "/fulfilment/customers/{idfulfilment_customer}/extras"
+    },
+    {
+      "method": "POST",
+      "path": "/fulfilment/customers/{idfulfilment_customer}/extras"
+    },
+    {
+      "method": "PUT",
+      "path": "/fulfilment/extras/registrations/{idfulfilment_extra_registration}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/fulfilment/extras/registrations/{idfulfilment_extra_registration}"
+    }
+  ],
+  "tables": [
+    {
+      "heading": "Attributes",
+      "columns": [
+        "name",
+        "type",
+        "required"
+      ],
+      "rows": [
+        [
+          "idfulfilment_extra",
+          "integer",
+          "generated"
+        ],
+        [
+          "name",
+          "string",
+          "read-only"
+        ],
+        [
+          "reference",
+          "string",
+          "read-only"
+        ],
+        [
+          "active",
+          "boolean",
+          "read-only"
+        ]
+      ]
+    },
+    {
+      "heading": "Filters",
+      "columns": [
+        "attribute"
+      ],
+      "rows": [
+        [
+          "inactive"
+        ],
+        [
+          "reference"
+        ],
+        [
+          "beforeid"
+        ]
+      ]
+    },
+    {
+      "heading": "Attributes",
+      "columns": [
+        "name",
+        "type",
+        "required"
+      ],
+      "rows": [
+        [
+          "idfulfilment_extra_registration",
+          "integer",
+          "generated"
+        ],
+        [
+          "extra",
+          "object",
+          "generated"
+        ],
+        [
+          "idfulfilment_customer",
+          "integer",
+          "generated"
+        ],
+        [
+          "subject_type",
+          "string",
+          "generated"
+        ],
+        [
+          "subject",
+          "object",
+          "generated"
+        ],
+        [
+          "amount",
+          "integer",
+          "optional"
+        ],
+        [
+          "iduser",
+          "integer",
+          "read-only"
+        ],
+        [
+          "status",
+          "string",
+          "read-only"
+        ],
+        [
+          "created",
+          "datetime",
+          "read-only"
+        ],
+        [
+          "updated",
+          "datetime",
+          "read-only"
+        ]
+      ]
+    },
+    {
+      "heading": "Subjects",
+      "columns": [
+        "subject_type",
+        "subject"
+      ],
+      "rows": [
+        [
+          "picklist",
+          "idpicklist and picklistid"
+        ],
+        [
+          "receipt",
+          "idreceipt and receiptid"
+        ],
+        [
+          "return",
+          "idreturn and returnid"
+        ],
+        [
+          "fulfilment_customer",
+          "null"
+        ]
+      ]
+    },
+    {
+      "heading": "Filters",
+      "columns": [
+        "attribute"
+      ],
+      "rows": [
+        [
+          "idfulfilment_customer"
+        ],
+        [
+          "idfulfilment_extra"
+        ],
+        [
+          "status"
+        ],
+        [
+          "created_after"
+        ],
+        [
+          "created_before"
+        ],
+        [
+          "updated_after"
+        ],
+        [
+          "beforeid"
+        ]
+      ]
+    }
+  ]
+}

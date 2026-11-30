@@ -34,7 +34,8 @@ string_enum! {
         Expected = "expected",
         /// The product is received.
         Received = "received",
-        /// The product is received and added to the stock. This cannot be undone.
+        /// The product is received and added to the stock. This cannot be undone. Picqer refuses it
+        /// for a virtual composition, which has no stock of its own.
         AddedToStock = "added_to_stock",
         /// The product is received and cannot be sold.
         Unsalable = "unsalable",
@@ -622,6 +623,10 @@ impl NewReplacementProduct {
 }
 
 /// A return to create, with its status.
+///
+/// For a return of an order, Picqer adds a virtual composition as the parts that were shipped with
+/// the order, and a product that became a virtual composition after it was shipped as the product
+/// itself. Without an order, a virtual composition is added as its current parts.
 ///
 /// The products can be given here or added later. Picqer makes the return before it checks the
 /// products, so a product that is refused leaves an empty return behind and the call fails. Picqer
@@ -1280,7 +1285,10 @@ macro_rules! returns_methods {
             self.client.execute($crate::returns::add_log(id, log)?) $(.$await)?
         }
 
-        /// Registers what happened to returned products, and returns the return.
+        /// Registers what happened to returned products, and returns the return. Picqer refuses
+        /// the whole request when a virtual composition is to be added to the stock: use
+        /// [`crate::returns::ReturnedProductStatus::Received`] or
+        /// [`crate::returns::ReturnedProductStatus::Unsalable`] for it.
         pub $($async)? fn receive(
             &self,
             id: $crate::types::ReturnId,

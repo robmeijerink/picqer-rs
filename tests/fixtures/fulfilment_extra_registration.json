@@ -1,0 +1,12 @@
+{
+  "idfulfilment_extra_registration": 8126,
+  "extra": {"idfulfilment_extra": 14, "name": "Handwritten card", "reference": "EXT-CARD", "active": true},
+  "idfulfilment_customer": 3,
+  "subject_type": "picklist",
+  "subject": {"idpicklist": 1025721, "picklistid": "P2026-2056"},
+  "amount": 2,
+  "iduser": null,
+  "status": "active",
+  "created": "2026-11-13 09:12:31",
+  "updated": "2026-11-13 09:12:31"
+}

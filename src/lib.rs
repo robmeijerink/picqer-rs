@@ -54,6 +54,7 @@ pub mod customer_fields;
 pub mod customers;
 pub mod fields;
 pub mod fulfilment;
+pub mod fulfilment_extras;
 pub mod location_stock_history;
 pub mod location_types;
 pub mod locations;

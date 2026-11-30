@@ -200,7 +200,9 @@ pub struct ApiError {
     /// The `errors` object some validation errors carry, as the API sent it.
     pub errors: Option<Value>,
     /// The `context` object some errors carry, as the API sent it. Receiving returned products
-    /// puts the errors of each line in `context.errors`, keyed by the line.
+    /// puts the errors of each line in `context.errors`, keyed by the line. Some errors name it
+    /// `error_context`, which is read here as well: changing a registration of an extra with an
+    /// outdated previous amount puts the current amount in `amount`.
     pub context: Option<Value>,
 }
 
@@ -210,6 +212,7 @@ struct Body {
     error_message: Option<String>,
     errors: Option<Value>,
     context: Option<Value>,
+    error_context: Option<Value>,
 }
 
 impl ApiError {
@@ -220,7 +223,7 @@ impl ApiError {
                 code: parsed.error_code,
                 message: parsed.error_message.unwrap_or_default(),
                 errors: parsed.errors,
-                context: parsed.context,
+                context: parsed.context.or(parsed.error_context),
             },
             Err(_) => Self {
                 status,
@@ -287,6 +290,14 @@ mod tests {
         let body = br#"{"error":true,"error_code":47,"error_message":"x","errors":{"a":["b"]}}"#;
         let error = ApiError::from_response(422, body);
         assert_eq!(error.errors, Some(serde_json::json!({"a": ["b"]})));
+    }
+
+    #[test]
+    fn reads_the_context_under_its_other_name() {
+        let body = br#"{"error":true,"error_code":39,"error_message":"The amount of this registration was changed in the meantime, check the current amount","error_context":{"amount":1}}"#;
+        let error = ApiError::from_response(400, body);
+        assert_eq!(error.code, Some(Reported::Known(ErrorCode::PropertyLocked)));
+        assert_eq!(error.context, Some(serde_json::json!({"amount": 1})));
     }
 
     #[test]

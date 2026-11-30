@@ -1,0 +1,14 @@
+[
+  {
+    "idfulfilment_extra": 14,
+    "name": "Handwritten card",
+    "reference": "EXT-CARD",
+    "active": true
+  },
+  {
+    "idfulfilment_extra": 12,
+    "name": "Sticker per product",
+    "reference": null,
+    "active": true
+  }
+]

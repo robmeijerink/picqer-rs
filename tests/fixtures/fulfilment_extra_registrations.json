@@ -1,0 +1,50 @@
+[
+  {
+    "idfulfilment_extra_registration": 8128,
+    "extra": {"idfulfilment_extra": 14, "name": "Handwritten card", "reference": "EXT-CARD", "active": true},
+    "idfulfilment_customer": 3,
+    "subject_type": "return",
+    "subject": {"idreturn": 2210, "returnid": "R2026-1002"},
+    "amount": 1,
+    "iduser": null,
+    "status": "active",
+    "created": "2026-11-13 10:15:48",
+    "updated": "2026-11-13 10:15:48"
+  },
+  {
+    "idfulfilment_extra_registration": 8127,
+    "extra": {"idfulfilment_extra": 12, "name": "Sticker per product", "reference": "EXT-STICKER", "active": true},
+    "idfulfilment_customer": 3,
+    "subject_type": "receipt",
+    "subject": {"idreceipt": 5521, "receiptid": "RC2026-1071"},
+    "amount": 40,
+    "iduser": null,
+    "status": "removed",
+    "created": "2026-11-13 10:04:12",
+    "updated": "2026-11-13 10:30:00"
+  },
+  {
+    "idfulfilment_extra_registration": 8125,
+    "extra": {"idfulfilment_extra": 12, "name": "Sticker per product", "reference": "EXT-STICKER", "active": true},
+    "idfulfilment_customer": 3,
+    "subject_type": "fulfilment_customer",
+    "subject": null,
+    "amount": 200,
+    "iduser": null,
+    "status": "active",
+    "created": "2026-11-12 15:02:44",
+    "updated": "2026-11-12 15:02:44"
+  },
+  {
+    "idfulfilment_extra_registration": 8123,
+    "extra": {"idfulfilment_extra": 14, "name": "Handwritten card", "reference": "EXT-CARD", "active": true},
+    "idfulfilment_customer": 3,
+    "subject_type": "picklist",
+    "subject": {"idpicklist": 1025698, "picklistid": "P2026-2041"},
+    "amount": 1,
+    "iduser": 2671,
+    "status": "cancelled",
+    "created": "2026-11-12 09:41:52",
+    "updated": "2026-11-13 08:55:47"
+  }
+]

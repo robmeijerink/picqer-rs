@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Follows the Picqer API changes of 11 and 19 November 2026.
+
+- `ProductQuery`, `CustomerQuery`, `LocationQuery`, `ShipmentQuery`, `PurchaseOrderQuery`, `StockHistoryQuery` and `LocationStockHistoryQuery` have `since_id` and `before_id`, which Picqer accepts since 19 November, to page through a large list by id.
+- Document that `returns().receive` is refused when a virtual composition is added to the stock, which products a return of an order gets since 19 November, and that `picklists().set_pick_locations` refuses a location in another warehouse since 11 November.
+- Add the extras of Picqer Fulfilment, which Picqer added on 19 November: `fulfilment_extras()` with `list`, `get`, `registrations`, `for_target`, `register`, `update` and `delete`, and the types `FulfilmentExtra`, `ExtraRegistration`, `RegistrationSubject`, `RegistrationStatus`, `ExtraTarget`, `ExtraAmount`, `NewExtraRegistration`, `RegistrationChanges`, `ExtraQuery`, `RegistrationQuery`, `FulfilmentExtraId` and `FulfilmentExtraRegistrationId`. Their `list_all` and `registrations_all` follow the pages by id, because Picqer refuses an offset above 10,000 there.
+- `ApiError::context` also reads `error_context`, which Picqer sends when a registration of an extra was changed in the meantime.
+- Add the `fulfilment_extras` example.
+- The weekly check of the documentation no longer takes the headings of the cookie banner for entries of the changelog.
+- Refresh the snapshot of the documentation.
+
 ## 1.1.0 - 2026-11-16
 
 Follows the Picqer API changes of 10 and 13 November 2026.

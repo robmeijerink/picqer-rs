@@ -137,6 +137,8 @@ pub struct LocationQuery {
     name: Option<String>,
     idlocation_type: Option<LocationTypeId>,
     only_available: bool,
+    since_id: Option<LocationId>,
+    before_id: Option<LocationId>,
 }
 
 impl LocationQuery {
@@ -176,6 +178,20 @@ impl LocationQuery {
         self
     }
 
+    /// Lists the locations with a higher `idlocation` than this one, sorted by `idlocation` with the
+    /// highest first.
+    pub fn since_id(mut self, id: LocationId) -> Self {
+        self.since_id = Some(id);
+        self
+    }
+
+    /// Lists the locations with a lower `idlocation` than this one, sorted by `idlocation` with the highest
+    /// first.
+    pub fn before_id(mut self, id: LocationId) -> Self {
+        self.before_id = Some(id);
+        self
+    }
+
     pub(crate) fn pairs(&self) -> Vec<(&'static str, String)> {
         let mut pairs = Vec::new();
         if let Some(kind) = self.kind {
@@ -192,6 +208,12 @@ impl LocationQuery {
         }
         if self.only_available {
             pairs.push(("only_available", "true".to_owned()));
+        }
+        if let Some(id) = self.since_id {
+            pairs.push(("sinceid", id.to_string()));
+        }
+        if let Some(id) = self.before_id {
+            pairs.push(("beforeid", id.to_string()));
         }
         pairs
     }
@@ -573,7 +595,9 @@ mod tests {
             .idwarehouse(WarehouseId(13))
             .name("A.B.12")
             .idlocation_type(LocationTypeId(2))
-            .only_available();
+            .only_available()
+            .since_id(LocationId(0))
+            .before_id(LocationId(1253));
         assert_eq!(
             query.pairs(),
             vec![
@@ -582,6 +606,8 @@ mod tests {
                 ("name", "A.B.12".to_owned()),
                 ("idlocation_type", "2".to_owned()),
                 ("only_available", "true".to_owned()),
+                ("sinceid", "0".to_owned()),
+                ("beforeid", "1253".to_owned()),
             ]
         );
     }

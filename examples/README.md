@@ -37,6 +37,7 @@ that need an id of your account take it as an argument, and each one starts with
 | `tasks_and_comments` | Tasks and comments on an order | writes |
 | `tags_and_packagings` | Making and changing tags and packagings | writes, cleans up |
 | `fulfilment_customers` | Fulfilment customers and their report | reads |
+| `fulfilment_extras` | Registering an extra on a fulfilment customer, changing and removing it | writes, cleans up |
 | `webhooks` | Subscribing to an event, checking the signature, reading a payload | writes |
 | `shipping_provider_endpoint` | The protocol of your own shipping provider | runs on its own |
 | `blocking` | The blocking client, with `--features blocking` | reads |

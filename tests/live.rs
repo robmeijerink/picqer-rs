@@ -424,6 +424,82 @@ async fn every_reading_endpoint_returns_what_the_types_expect() {
     assert!(rate_limit.limit() > 0);
 }
 
+macro_rules! assert_pages_by_id {
+    ($api:expr, $query:ty, $id:ident, $field:ident) => {{
+        let api = $api;
+        let api = &api;
+        let ids = |query: $query| async move {
+            api.list(&query, picqer_rs::pagination::Page::FIRST)
+                .await
+                .unwrap()
+                .iter()
+                .map(|item| item.$field.0)
+                .collect::<Vec<u64>>()
+        };
+        let first = ids(<$query>::new().since_id(picqer_rs::types::$id(0))).await;
+        assert!(
+            first.windows(2).all(|pair| pair[0] > pair[1]),
+            "{}: not highest first",
+            stringify!($query)
+        );
+        if first.len() >= 2 {
+            let middle = first[first.len() / 2];
+            let before = ids(<$query>::new()
+                .since_id(picqer_rs::types::$id(0))
+                .before_id(picqer_rs::types::$id(middle)))
+            .await;
+            assert_eq!(before.first(), first.get(first.len() / 2 + 1));
+            assert!(before.iter().all(|&id| id < middle));
+            let since = ids(<$query>::new().since_id(picqer_rs::types::$id(middle))).await;
+            assert_eq!(since.last(), first.get(first.len() / 2 - 1));
+            assert!(since.iter().all(|&id| id > middle));
+        }
+    }};
+}
+
+#[tokio::test]
+#[ignore = "needs a Picqer account"]
+async fn lists_page_by_id_from_the_highest_down() {
+    let client = client();
+    assert_pages_by_id!(client.products(), ProductQuery, ProductId, idproduct);
+    assert_pages_by_id!(
+        client.customers(),
+        picqer_rs::customers::CustomerQuery,
+        CustomerId,
+        idcustomer
+    );
+    assert_pages_by_id!(
+        client.locations(),
+        picqer_rs::locations::LocationQuery,
+        LocationId,
+        idlocation
+    );
+    assert_pages_by_id!(
+        client.shipments(),
+        picqer_rs::shipments::ShipmentQuery,
+        ShipmentId,
+        idshipment
+    );
+    assert_pages_by_id!(
+        client.purchase_orders(),
+        picqer_rs::purchase_orders::PurchaseOrderQuery,
+        PurchaseOrderId,
+        idpurchaseorder
+    );
+    assert_pages_by_id!(
+        client.stock_history(),
+        StockHistoryQuery,
+        StockHistoryId,
+        idproduct_stock_history
+    );
+    assert_pages_by_id!(
+        client.location_stock_history(),
+        picqer_rs::location_stock_history::LocationStockHistoryQuery,
+        LocationStockHistoryId,
+        idproduct_location_stock_history
+    );
+}
+
 #[tokio::test]
 #[ignore = "needs a Picqer account"]
 async fn a_location_type_can_be_made_changed_and_deleted() {
@@ -4264,4 +4340,120 @@ async fn a_fulfilment_customer_can_be_read_changed_and_reported() {
     assert_eq!(meta.start_date.unwrap().to_string(), "2026-11-01");
     assert!(report.inbound.is_some() && report.outbound.is_some());
     assert!(report.storage_usage.is_some() && report.returns.is_some());
+}
+
+#[tokio::test]
+#[ignore = "needs a Picqer Fulfilment account with an active and an inactive extra"]
+async fn an_extra_can_be_registered_changed_and_removed() {
+    use picqer_rs::fulfilment_extras::{
+        ExtraAmount, ExtraQuery, ExtraTarget, NewExtraRegistration, RegistrationChanges,
+        RegistrationQuery, RegistrationStatus, RegistrationSubject,
+    };
+
+    let client = client();
+    let extras = client.fulfilment_extras();
+    let active = extras.list_all(&ExtraQuery::new()).await.unwrap();
+    let extra = active.first().expect("the account has an active extra");
+    assert!(extra.active);
+    assert_eq!(extras.get(extra.idfulfilment_extra).await.unwrap(), *extra);
+    let inactive = extras
+        .list_all(&ExtraQuery::new().inactive())
+        .await
+        .unwrap();
+    let dormant = inactive.first().expect("the account has an inactive extra");
+    assert!(!dormant.active);
+
+    let customer = client
+        .fulfilment_customers()
+        .list_all()
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|customer| customer.name == "picqer-rs-live-fulfilment")
+        .expect("the fulfilment customer of the live tests exists")
+        .idfulfilment_customer;
+    let target = ExtraTarget::FulfilmentCustomer(customer);
+    let amount = |value| ExtraAmount::new(value).unwrap();
+
+    let refused = extras
+        .register(
+            target,
+            &NewExtraRegistration::new(dormant.idfulfilment_extra),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(
+        refused.as_api().unwrap().code,
+        Some(Reported::Known(picqer_rs::ErrorCode::WrongStatus))
+    );
+
+    let registration = extras
+        .register(
+            target,
+            &NewExtraRegistration::new(extra.idfulfilment_extra).amount(amount(2)),
+        )
+        .await
+        .unwrap();
+    let id = registration.idfulfilment_extra_registration;
+    assert_eq!(
+        registration.subject,
+        RegistrationSubject::FulfilmentCustomer
+    );
+    assert_eq!(registration.idfulfilment_customer, customer);
+    assert_eq!(registration.amount, 2);
+    assert_eq!(registration.iduser, None);
+    assert_eq!(
+        registration.status,
+        Reported::Known(RegistrationStatus::Active)
+    );
+    let listed = extras.for_target_all(target).await.unwrap();
+    assert!(
+        listed
+            .iter()
+            .any(|r| r.idfulfilment_extra_registration == id)
+    );
+
+    let outdated = extras
+        .update(
+            id,
+            &RegistrationChanges::new(amount(3)).previous_amount(amount(5)),
+        )
+        .await
+        .unwrap_err();
+    let outdated = outdated.as_api().unwrap();
+    assert_eq!(
+        outdated.code,
+        Some(Reported::Known(picqer_rs::ErrorCode::PropertyLocked))
+    );
+    assert_eq!(outdated.context, Some(serde_json::json!({"amount": 2})));
+    let changed = extras
+        .update(
+            id,
+            &RegistrationChanges::new(amount(3)).previous_amount(amount(2)),
+        )
+        .await
+        .unwrap();
+    assert_eq!(changed.amount, 3);
+
+    extras.delete(id).await.unwrap();
+    let gone = extras
+        .update(id, &RegistrationChanges::new(amount(4)))
+        .await
+        .unwrap_err();
+    assert_eq!(gone.as_api().unwrap().status, 404);
+
+    let removed = extras
+        .registrations_all(
+            &RegistrationQuery::new()
+                .idfulfilment_customer(customer)
+                .idfulfilment_extra(extra.idfulfilment_extra)
+                .status(RegistrationStatus::Removed),
+        )
+        .await
+        .unwrap();
+    let removed = removed
+        .iter()
+        .find(|r| r.idfulfilment_extra_registration == id)
+        .expect("a removed registration stays listed");
+    assert_eq!(removed.amount, 3);
 }

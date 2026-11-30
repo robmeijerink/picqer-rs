@@ -85,6 +85,8 @@ pub struct StockHistoryQuery {
     idproduct: Option<ProductId>,
     idwarehouse: Option<WarehouseId>,
     iduser: Option<UserId>,
+    since_id: Option<StockHistoryId>,
+    before_id: Option<StockHistoryId>,
 }
 
 impl StockHistoryQuery {
@@ -123,6 +125,20 @@ impl StockHistoryQuery {
         self
     }
 
+    /// Lists the history with a higher `idproduct_stock_history` than this one, sorted by `idproduct_stock_history` with the
+    /// highest first.
+    pub fn since_id(mut self, id: StockHistoryId) -> Self {
+        self.since_id = Some(id);
+        self
+    }
+
+    /// Lists the history with a lower `idproduct_stock_history` than this one, sorted by `idproduct_stock_history` with the highest
+    /// first.
+    pub fn before_id(mut self, id: StockHistoryId) -> Self {
+        self.before_id = Some(id);
+        self
+    }
+
     fn pairs(&self) -> Vec<(&'static str, String)> {
         let mut pairs = Vec::new();
         if let Some(since) = self.since {
@@ -139,6 +155,12 @@ impl StockHistoryQuery {
         }
         if let Some(iduser) = self.iduser {
             pairs.push(("iduser", iduser.to_string()));
+        }
+        if let Some(id) = self.since_id {
+            pairs.push(("sinceid", id.to_string()));
+        }
+        if let Some(id) = self.before_id {
+            pairs.push(("beforeid", id.to_string()));
         }
         pairs
     }
@@ -208,13 +230,17 @@ mod tests {
         let query = StockHistoryQuery::new()
             .since(moment)
             .idproduct(ProductId(7))
-            .iduser(UserId(3));
+            .iduser(UserId(3))
+            .since_id(StockHistoryId(0))
+            .before_id(StockHistoryId(599693129));
         assert_eq!(
             query.pairs(),
             vec![
                 ("sincedate", "2026-11-09 14:00:00".to_owned()),
                 ("idproduct", "7".to_owned()),
                 ("iduser", "3".to_owned()),
+                ("sinceid", "0".to_owned()),
+                ("beforeid", "599693129".to_owned()),
             ]
         );
     }

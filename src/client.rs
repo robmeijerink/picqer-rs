@@ -147,6 +147,11 @@ impl Client {
         crate::fulfilment::FulfilmentCustomers { client: self }
     }
 
+    /// Operations on extras for fulfilment customers and their registrations.
+    pub fn fulfilment_extras(&self) -> crate::fulfilment_extras::FulfilmentExtras<'_> {
+        crate::fulfilment_extras::FulfilmentExtras { client: self }
+    }
+
     /// Operations on tasks.
     pub fn tasks(&self) -> crate::tasks::Tasks<'_> {
         crate::tasks::Tasks { client: self }

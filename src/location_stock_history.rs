@@ -60,6 +60,8 @@ pub struct LocationStockHistoryQuery {
     idproduct: Option<ProductId>,
     idlocation: Option<LocationId>,
     iduser: Option<UserId>,
+    since_id: Option<LocationStockHistoryId>,
+    before_id: Option<LocationStockHistoryId>,
 }
 
 impl LocationStockHistoryQuery {
@@ -98,6 +100,20 @@ impl LocationStockHistoryQuery {
         self
     }
 
+    /// Lists the entries with a higher `idproduct_location_stock_history` than this one, sorted by `idproduct_location_stock_history` with the
+    /// highest first.
+    pub fn since_id(mut self, id: LocationStockHistoryId) -> Self {
+        self.since_id = Some(id);
+        self
+    }
+
+    /// Lists the entries with a lower `idproduct_location_stock_history` than this one, sorted by `idproduct_location_stock_history` with the highest
+    /// first.
+    pub fn before_id(mut self, id: LocationStockHistoryId) -> Self {
+        self.before_id = Some(id);
+        self
+    }
+
     pub(crate) fn pairs(&self) -> Vec<(&'static str, String)> {
         let mut pairs = Vec::new();
         if let Some(moment) = self.since {
@@ -114,6 +130,12 @@ impl LocationStockHistoryQuery {
         }
         if let Some(id) = self.iduser {
             pairs.push(("iduser", id.to_string()));
+        }
+        if let Some(id) = self.since_id {
+            pairs.push(("sinceid", id.to_string()));
+        }
+        if let Some(id) = self.before_id {
+            pairs.push(("beforeid", id.to_string()));
         }
         pairs
     }
@@ -192,7 +214,9 @@ mod tests {
             .until(moment)
             .idproduct(ProductId(1))
             .idlocation(LocationId(2))
-            .iduser(UserId(3));
+            .iduser(UserId(3))
+            .since_id(LocationStockHistoryId(0))
+            .before_id(LocationStockHistoryId(82345123));
         assert_eq!(
             query.pairs(),
             vec![
@@ -201,6 +225,8 @@ mod tests {
                 ("idproduct", "1".to_owned()),
                 ("idlocation", "2".to_owned()),
                 ("iduser", "3".to_owned()),
+                ("sinceid", "0".to_owned()),
+                ("beforeid", "82345123".to_owned()),
             ]
         );
     }

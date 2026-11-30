@@ -207,7 +207,8 @@ macro_rules! picklists_methods {
             self.client.execute($crate::picklists::pick(id, pick)?) $(.$await)?
         }
 
-        /// Changes where a line of a picklist is picked.
+        /// Changes where a line of a picklist is picked. Every location must be in the warehouse of
+        /// the picklist: Picqer refuses a location in another warehouse and then changes nothing.
         pub $($async)? fn set_pick_locations(
             &self,
             id: $crate::types::PicklistId,

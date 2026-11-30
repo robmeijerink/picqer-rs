@@ -31,6 +31,12 @@
         ],
         [
           "iduser"
+        ],
+        [
+          "sinceid"
+        ],
+        [
+          "beforeid"
         ]
       ]
     }

@@ -4,6 +4,14 @@
     {
       "method": "GET",
       "path": "/customers?offset=100"
+    },
+    {
+      "method": "GET",
+      "path": "/products?sinceid=0"
+    },
+    {
+      "method": "GET",
+      "path": "/products?sinceid=0&beforeid=81234"
     }
   ],
   "tables": []

@@ -29,6 +29,8 @@ pub struct PurchaseOrderQuery {
     idfulfilment_customer: Option<FulfilmentCustomerId>,
     idsupplier: Option<SupplierId>,
     idwarehouse: Option<WarehouseId>,
+    since_id: Option<PurchaseOrderId>,
+    before_id: Option<PurchaseOrderId>,
 }
 
 impl PurchaseOrderQuery {
@@ -73,6 +75,20 @@ impl PurchaseOrderQuery {
         self
     }
 
+    /// Lists the purchase orders with a higher `idpurchaseorder` than this one, sorted by `idpurchaseorder` with the
+    /// highest first.
+    pub fn since_id(mut self, id: PurchaseOrderId) -> Self {
+        self.since_id = Some(id);
+        self
+    }
+
+    /// Lists the purchase orders with a lower `idpurchaseorder` than this one, sorted by `idpurchaseorder` with the highest
+    /// first.
+    pub fn before_id(mut self, id: PurchaseOrderId) -> Self {
+        self.before_id = Some(id);
+        self
+    }
+
     fn pairs(&self) -> Vec<(&'static str, String)> {
         let mut pairs = Vec::new();
         let mut push = |name: &'static str, value: Option<String>| {
@@ -95,6 +111,8 @@ impl PurchaseOrderQuery {
         );
         push("idsupplier", self.idsupplier.map(|id| id.to_string()));
         push("idwarehouse", self.idwarehouse.map(|id| id.to_string()));
+        push("sinceid", self.since_id.map(|id| id.to_string()));
+        push("beforeid", self.before_id.map(|id| id.to_string()));
         pairs
     }
 }
@@ -307,13 +325,17 @@ mod tests {
         let query = PurchaseOrderQuery::new()
             .status(PurchaseOrderStatus::Purchased)
             .updated_after(moment)
-            .idsupplier(SupplierId(4));
+            .idsupplier(SupplierId(4))
+            .since_id(PurchaseOrderId(0))
+            .before_id(PurchaseOrderId(3460400));
         assert_eq!(
             query.pairs(),
             vec![
                 ("status", "purchased".to_owned()),
                 ("updated_after", "2026-11-09 00:00:00".to_owned()),
                 ("idsupplier", "4".to_owned()),
+                ("sinceid", "0".to_owned()),
+                ("beforeid", "3460400".to_owned()),
             ]
         );
         assert!(PurchaseOrderQuery::new().pairs().is_empty());

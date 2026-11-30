@@ -23,6 +23,8 @@ pub struct ProductQuery {
     idproducts: Option<NonEmpty<ProductId, 100>>,
     search: Option<String>,
     idfulfilment_customer: Option<FulfilmentCustomerId>,
+    since_id: Option<ProductId>,
+    before_id: Option<ProductId>,
 }
 
 impl ProductQuery {
@@ -82,6 +84,20 @@ impl ProductQuery {
         self
     }
 
+    /// Lists the products with a higher `idproduct` than this one, sorted by `idproduct` with the
+    /// highest first.
+    pub fn since_id(mut self, id: ProductId) -> Self {
+        self.since_id = Some(id);
+        self
+    }
+
+    /// Lists the products with a lower `idproduct` than this one, sorted by `idproduct` with the highest
+    /// first.
+    pub fn before_id(mut self, id: ProductId) -> Self {
+        self.before_id = Some(id);
+        self
+    }
+
     pub(crate) fn pairs(&self) -> Vec<(&'static str, String)> {
         let mut pairs = Vec::new();
         if self.status == ProductStatus::Inactive {
@@ -109,6 +125,12 @@ impl ProductQuery {
         if let Some(customer) = self.idfulfilment_customer {
             pairs.push(("idfulfilment_customer", customer.to_string()));
         }
+        if let Some(id) = self.since_id {
+            pairs.push(("sinceid", id.to_string()));
+        }
+        if let Some(id) = self.before_id {
+            pairs.push(("beforeid", id.to_string()));
+        }
         pairs
     }
 }
@@ -135,13 +157,17 @@ mod tests {
         let query = ProductQuery::new()
             .product_type(ProductType::VirtualComposition)
             .idproducts(NonEmpty::new(vec![ProductId(1), ProductId(22)]).unwrap())
-            .search("vest");
+            .search("vest")
+            .since_id(ProductId(0))
+            .before_id(ProductId(81234));
         assert_eq!(
             query.pairs(),
             vec![
                 ("type", "virtual_composition".to_owned()),
                 ("idproducts", "1,22".to_owned()),
                 ("search", "vest".to_owned()),
+                ("sinceid", "0".to_owned()),
+                ("beforeid", "81234".to_owned()),
             ]
         );
     }

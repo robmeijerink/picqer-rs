@@ -228,6 +228,12 @@
         ],
         [
           "idwarehouse"
+        ],
+        [
+          "sinceid"
+        ],
+        [
+          "beforeid"
         ]
       ]
     }

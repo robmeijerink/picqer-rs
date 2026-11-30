@@ -176,6 +176,16 @@ id_type! {
 }
 
 id_type! {
+    /// Identifier of an extra, the extra work done for fulfilment customers.
+    FulfilmentExtraId
+}
+
+id_type! {
+    /// Identifier of a registration of an extra.
+    FulfilmentExtraRegistrationId
+}
+
+id_type! {
     /// Identifier of the link between a composition and one of its parts.
     ProductPartId
 }

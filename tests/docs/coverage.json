@@ -88,10 +88,30 @@
       ],
       "not_covered": []
     },
+    "fulfilment-extras": {
+      "covered": [
+        "DELETE /fulfilment/extras/registrations/{idfulfilment_extra_registration}",
+        "GET /fulfilment/customers/{idfulfilment_customer}/extras",
+        "GET /fulfilment/extras",
+        "GET /fulfilment/extras/registrations",
+        "GET /fulfilment/extras/{idfulfilment_extra}",
+        "GET /picklists/{idpicklist}/extras",
+        "GET /receipts/{idreceipt}/extras",
+        "GET /returns/{idreturn}/extras",
+        "POST /fulfilment/customers/{idfulfilment_customer}/extras",
+        "POST /picklists/{idpicklist}/extras",
+        "POST /receipts/{idreceipt}/extras",
+        "POST /returns/{idreturn}/extras",
+        "PUT /fulfilment/extras/registrations/{idfulfilment_extra_registration}"
+      ],
+      "not_covered": []
+    },
     "introduction": {
       "covered": [],
       "not_covered": [
-        "GET /customers?offset=100"
+        "GET /customers?offset=100",
+        "GET /products?sinceid=0",
+        "GET /products?sinceid=0&beforeid=81234"
       ]
     },
     "location-stock-history": {

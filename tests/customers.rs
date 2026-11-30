@@ -19,6 +19,8 @@ async fn customers_are_listed_and_filtered() {
     Mock::given(path("/customers"))
         .and(query_param("search", "Example"))
         .and(query_param("customerid", "EX-1"))
+        .and(query_param("sinceid", "0"))
+        .and(query_param("beforeid", "42315"))
         .and(query_param_is_missing("offset"))
         .respond_with(respond("customers"))
         .expect(1)
@@ -27,7 +29,9 @@ async fn customers_are_listed_and_filtered() {
 
     let query = CustomerQuery::new()
         .search("Example")
-        .customerid(CustomerNumber::new("EX-1").unwrap());
+        .customerid(CustomerNumber::new("EX-1").unwrap())
+        .since_id(CustomerId(0))
+        .before_id(CustomerId(42315));
     let customers = client.customers().list(&query, Page::FIRST).await.unwrap();
     assert_eq!(customers.len(), 2);
     assert_eq!(customers[0].name, "Example Customer 1");

@@ -70,6 +70,37 @@ macro_rules! collect_pages {
 
 pub(crate) use collect_pages;
 
+macro_rules! collect_before_id {
+    ($query:ident, $field:ident => $fetch:expr) => {{
+        let mut $query = ::std::clone::Clone::clone($query);
+        let mut all = ::std::vec::Vec::new();
+        let mut previous = ::std::option::Option::None;
+        loop {
+            let items = $fetch?;
+            let full = items.len() >= $crate::pagination::PAGE_SIZE;
+            let lowest = items.iter().map(|item| item.$field).min();
+            all.extend(items);
+            match lowest {
+                ::std::option::Option::Some(lowest) if full => {
+                    if previous.is_some_and(|previous| lowest >= previous) {
+                        return ::std::result::Result::Err(
+                            $crate::error::Error::UnexpectedResponse(
+                                "the API sent a page that does not follow beforeid",
+                            ),
+                        );
+                    }
+                    previous = ::std::option::Option::Some(lowest);
+                    $query = $query.before_id(lowest);
+                }
+                _ => break,
+            }
+        }
+        Ok(all)
+    }};
+}
+
+pub(crate) use collect_before_id;
+
 #[cfg(test)]
 mod tests {
     use reqwest::Method;
