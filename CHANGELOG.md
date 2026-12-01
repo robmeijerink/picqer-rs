@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-01
 
 Follows the Picqer API changes of 11 and 19 November 2026.
 
