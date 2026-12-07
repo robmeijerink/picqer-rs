@@ -22,7 +22,7 @@ use crate::ops::Call;
 use crate::pagination::Page;
 use crate::reported::Reported;
 use crate::types::{
-    Date, DateTime, EmailAddress, FulfilmentCustomerId, LocationId, LocationTypeId,
+    Date, DateTime, EmailAddress, FulfilmentCustomerId, LocationId, LocationTypeId, PackagingId,
     ShippingProviderProfileId, TemplateId, WarehouseId,
 };
 
@@ -64,8 +64,8 @@ impl fmt::Debug for FulfilmentPassword {
 
 /// A fulfilment customer.
 ///
-/// A list does not have `allowed_shipping_profiles`, so it is empty there. An empty list for a single
-/// customer means all profiles are allowed.
+/// A list does not have `allowed_shipping_profiles` and `allowed_packagings`, so they are empty
+/// there. An empty list for a single customer means all profiles or packagings are allowed.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[non_exhaustive]
 pub struct FulfilmentCustomer {
@@ -88,6 +88,10 @@ pub struct FulfilmentCustomer {
     /// The shipping profiles the customer may use.
     #[serde(default)]
     pub allowed_shipping_profiles: Vec<ShippingProviderProfileId>,
+    /// The packagings the customer may use. Picqer refuses a packaging that is not allowed when
+    /// it is set as the packaging advice of a picklist of the customer or used for a shipment.
+    #[serde(default)]
+    pub allowed_packagings: Vec<PackagingId>,
     /// The warehouse that is preferred for this customer. Without one the default warehouse is used.
     pub preferred_idwarehouse: Option<WarehouseId>,
 }
@@ -154,6 +158,14 @@ macro_rules! customer_fields {
         ) -> Self {
             self.fields
                 .insert("allowed_shipping_profiles".into(), json!(profiles));
+            self
+        }
+
+        /// Sets the packagings the customer may use. An empty list allows all of them. Picqer
+        /// refuses a packaging that does not exist or is inactive, and then changes nothing.
+        pub fn allowed_packagings(mut self, packagings: Vec<PackagingId>) -> Self {
+            self.fields
+                .insert("allowed_packagings".into(), json!(packagings));
             self
         }
 
@@ -601,5 +613,13 @@ mod tests {
                 ("end-date", "2026-11-09".to_owned())
             ]
         );
+    }
+
+    #[test]
+    fn the_allowed_packagings_are_sent_as_ids() {
+        let changes = FulfilmentCustomerChanges::new().allowed_packagings(vec![PackagingId(3132)]);
+        assert_eq!(changes.to_value(), json!({"allowed_packagings": [3132]}));
+        let all = FulfilmentCustomerChanges::new().allowed_packagings(vec![]);
+        assert_eq!(all.to_value(), json!({"allowed_packagings": []}));
     }
 }

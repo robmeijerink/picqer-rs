@@ -58,6 +58,21 @@
           "optional"
         ],
         [
+          "length_mm",
+          "integer",
+          "optional"
+        ],
+        [
+          "width_mm",
+          "integer",
+          "optional"
+        ],
+        [
+          "height_mm",
+          "integer",
+          "optional"
+        ],
+        [
           "use_in_auto_advice",
           "boolean",
           "optional"
@@ -110,16 +125,31 @@
         ],
         [
           "length",
-          "integer",
+          "float",
           "optional"
         ],
         [
           "width",
-          "integer",
+          "float",
           "optional"
         ],
         [
           "height",
+          "float",
+          "optional"
+        ],
+        [
+          "length_mm",
+          "integer",
+          "optional"
+        ],
+        [
+          "width_mm",
+          "integer",
+          "optional"
+        ],
+        [
+          "height_mm",
           "integer",
           "optional"
         ],
@@ -150,16 +180,31 @@
         ],
         [
           "length",
-          "integer",
+          "float",
           "optional"
         ],
         [
           "width",
-          "integer",
+          "float",
           "optional"
         ],
         [
           "height",
+          "float",
+          "optional"
+        ],
+        [
+          "length_mm",
+          "integer",
+          "optional"
+        ],
+        [
+          "width_mm",
+          "integer",
+          "optional"
+        ],
+        [
+          "height_mm",
           "integer",
           "optional"
         ],

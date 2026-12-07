@@ -8,8 +8,9 @@ use crate::types::{Date, FulfilmentCustomerId, Money, ProductId, SupplierId, War
 
 /// A line of a purchase order to create, or to add to one.
 ///
-/// Picqer fills in the price from the product when none is given. It does not allow a product on
-/// a purchase order twice.
+/// Picqer fills in the price when none is given: the purchase price of the product at the supplier
+/// of the purchase order, or the fixed stock price when there is none. It does not allow a product
+/// on a purchase order twice.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NewPurchaseOrderProduct {
     idproduct: ProductId,

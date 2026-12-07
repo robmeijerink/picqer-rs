@@ -1,7 +1,9 @@
-//! Links a supplier to a product, changes its purchase details and removes it again.
+//! Links a supplier to a product with a purchase price, changes its purchase details and removes
+//! it again.
 //!
 //! Writes to the account. A product can have more than one supplier; an account of Picqer
-//! Fulfilment can link one per product and refuses a second one.
+//! Fulfilment can link one per product and refuses a second one. A product of a fulfilment customer
+//! has no purchase price.
 //!
 //! ```sh
 //! cargo run --example product_suppliers -- <product id> <supplier id>
@@ -10,7 +12,7 @@
 mod common;
 
 use picqer_rs::products::{NewProductSupplier, ProductSupplierChanges, SupplierProductCode};
-use picqer_rs::types::{ProductId, SupplierId};
+use picqer_rs::types::{Money, ProductId, PurchasePrice, SupplierId};
 
 #[tokio::main]
 async fn main() -> picqer_rs::Result<()> {
@@ -34,7 +36,8 @@ async fn main() -> picqer_rs::Result<()> {
             product,
             &NewProductSupplier::new(supplier)
                 .productcode(SupplierProductCode::new("SUP-6531-RB")?)
-                .deliverytime(5),
+                .deliverytime(5)
+                .purchase_price(PurchasePrice::new(Money::from_cents(1250)?)?),
         )
         .await?;
     println!("linked {linked:?}");
@@ -45,13 +48,17 @@ async fn main() -> picqer_rs::Result<()> {
             linked.idproduct_supplier,
             &ProductSupplierChanges::new()
                 .deliverytime(3)
-                .without_productcode(),
+                .without_productcode()
+                .without_purchase_price(),
         )
         .await?;
     println!("changed {changed:?}");
 
     for entry in products.suppliers(product).await? {
-        println!("{:?} default: {:?}", entry.idsupplier, entry.is_default);
+        println!(
+            "{:?} default: {:?} purchase price: {:?}",
+            entry.idsupplier, entry.is_default, entry.purchase_price
+        );
     }
 
     products

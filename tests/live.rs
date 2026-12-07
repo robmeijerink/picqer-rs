@@ -4457,3 +4457,242 @@ async fn an_extra_can_be_registered_changed_and_removed() {
         .expect("a removed registration stays listed");
     assert_eq!(removed.amount, 3);
 }
+
+/// The packaging of the tests of dimensions and allowed packagings, kept apart from the one the
+/// packaging test deactivates, because the live tests run at the same time.
+async fn dimensions_packaging(client: &Client) -> picqer_rs::types::PackagingId {
+    use picqer_rs::packagings::{NewPackaging, PackagingChanges, PackagingName, PackagingStatus};
+
+    let name = "picqer-rs-live-dimensions";
+    for status in [PackagingStatus::Active, PackagingStatus::Inactive] {
+        let found = client
+            .packagings()
+            .list_all(status)
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|packaging| packaging.name == name);
+        if let Some(packaging) = found {
+            if !packaging.active {
+                client
+                    .packagings()
+                    .update(packaging.idpackaging, &PackagingChanges::new().active(true))
+                    .await
+                    .unwrap();
+            }
+            return packaging.idpackaging;
+        }
+    }
+    client
+        .packagings()
+        .create(&NewPackaging::new(PackagingName::new(name).unwrap()).dimensions(5, 6, 7))
+        .await
+        .unwrap()
+        .idpackaging
+}
+
+#[tokio::test]
+#[ignore = "needs a Picqer account"]
+async fn dimensions_in_millimeters_and_purchase_prices_round_trip() {
+    use picqer_rs::packagings::PackagingChanges;
+    use picqer_rs::products::ProductSupplierChanges;
+    use picqer_rs::types::{Centimeters, Millimeters, Money, PurchasePrice};
+
+    let client = client();
+    let query = ProductQuery::new()
+        .status(ProductStatus::Inactive)
+        .productcode(ProductCode::new("picqer-rs-live").unwrap());
+    let product = client.products().list_all(&query).await.unwrap()[0].idproduct;
+    let products = client.products();
+
+    let changed = products
+        .update(
+            product,
+            &ProductChanges::new()
+                .length_mm(Millimeters::new(125))
+                .width(Centimeters::new(5)),
+        )
+        .await
+        .unwrap();
+    assert_eq!(changed.length_mm, Some(Millimeters::new(125)));
+    assert_eq!(changed.length, Some(Centimeters::new(13)));
+    assert_eq!(changed.width_mm, Some(Millimeters::new(50)));
+
+    let price = PurchasePrice::new(Money::from_cents(1234).unwrap()).unwrap();
+    let priced = products
+        .update(product, &ProductChanges::new().purchase_price(price))
+        .await
+        .unwrap();
+    assert_eq!(priced.purchase_price, Some(price.get()));
+    let cleared = products
+        .update(product, &ProductChanges::new().without_purchase_price())
+        .await
+        .unwrap();
+    assert_eq!(cleared.purchase_price, None);
+
+    let supplier = client
+        .suppliers()
+        .list(picqer_rs::pagination::Page::FIRST)
+        .await
+        .unwrap()[0]
+        .idsupplier;
+    let linked = products
+        .add_supplier(
+            product,
+            &picqer_rs::products::NewProductSupplier::new(supplier).purchase_price(price),
+        )
+        .await
+        .unwrap();
+    assert_eq!(linked.purchase_price, Some(price.get()));
+    let other = PurchasePrice::new(Money::from_cents(410).unwrap()).unwrap();
+    let repriced = products
+        .update_supplier(
+            product,
+            linked.idproduct_supplier,
+            &ProductSupplierChanges::new().purchase_price(other),
+        )
+        .await
+        .unwrap();
+    assert_eq!(repriced.purchase_price, Some(other.get()));
+    assert_eq!(
+        products.get(product).await.unwrap().purchase_price,
+        Some(other.get())
+    );
+    let unpriced = products
+        .update_supplier(
+            product,
+            linked.idproduct_supplier,
+            &ProductSupplierChanges::new().without_purchase_price(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(unpriced.purchase_price, None);
+    products
+        .remove_supplier(product, linked.idproduct_supplier)
+        .await
+        .unwrap();
+
+    let shipments = client
+        .shipments()
+        .list(
+            &picqer_rs::shipments::ShipmentQuery::new(),
+            picqer_rs::pagination::Page::FIRST,
+        )
+        .await
+        .unwrap();
+    if let Some(shipment) = shipments
+        .iter()
+        .find(|shipment| !shipment.parcels.is_empty())
+    {
+        assert!(shipment.idshippingprovider.is_some());
+        assert_eq!(shipment.tracktraceurl, shipment.trackingurl);
+    }
+
+    let fulfilment_product = products
+        .list(&ProductQuery::new(), picqer_rs::pagination::Page::FIRST)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|product| {
+            product.idfulfilment_customer.is_some()
+                && product.suppliers.as_ref().is_some_and(|s| !s.is_empty())
+        });
+    if let Some(fulfilment_product) = fulfilment_product {
+        let refused = products
+            .update(
+                fulfilment_product.idproduct,
+                &ProductChanges::new().purchase_price(price),
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(
+            refused.as_api().unwrap().code,
+            Some(Reported::Known(picqer_rs::ErrorCode::PropertyLocked))
+        );
+        let supplier = fulfilment_product.suppliers.unwrap()[0].idproduct_supplier;
+        let refused = products
+            .update_supplier(
+                fulfilment_product.idproduct,
+                supplier,
+                &ProductSupplierChanges::new().purchase_price(price),
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(
+            refused.as_api().unwrap().code,
+            Some(Reported::Known(picqer_rs::ErrorCode::PropertyLocked))
+        );
+    }
+
+    let packaging = dimensions_packaging(&client).await;
+    let resized = client
+        .packagings()
+        .update(
+            packaging,
+            &PackagingChanges::new().dimensions_mm(
+                Millimeters::new(145),
+                Millimeters::new(60),
+                Millimeters::new(70),
+            ),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resized.length_mm, Some(Millimeters::new(145)));
+    assert_eq!(resized.length, Some(15));
+    let restored = client
+        .packagings()
+        .update(packaging, &PackagingChanges::new().dimensions(5, 6, 7))
+        .await
+        .unwrap();
+    assert_eq!(restored.length_mm, Some(Millimeters::new(50)));
+}
+
+#[tokio::test]
+#[ignore = "needs a Picqer Fulfilment account"]
+async fn a_fulfilment_customer_can_be_limited_to_packagings() {
+    use picqer_rs::fulfilment::FulfilmentCustomerChanges;
+    use picqer_rs::types::PackagingId;
+
+    let client = client();
+    let customer = client
+        .fulfilment_customers()
+        .list_all()
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|customer| customer.name == "picqer-rs-live-fulfilment")
+        .expect("the fulfilment customer of the live tests exists")
+        .idfulfilment_customer;
+    let packaging = dimensions_packaging(&client).await;
+    let customers = client.fulfilment_customers();
+
+    let limited = customers
+        .update(
+            customer,
+            &FulfilmentCustomerChanges::new().allowed_packagings(vec![packaging]),
+        )
+        .await
+        .unwrap();
+    assert_eq!(limited.allowed_packagings, vec![packaging]);
+    assert_eq!(
+        customers.get(customer).await.unwrap().allowed_packagings,
+        vec![packaging]
+    );
+    let refused = customers
+        .update(
+            customer,
+            &FulfilmentCustomerChanges::new()
+                .allowed_packagings(vec![PackagingId(u64::from(u32::MAX))]),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(refused.as_api().unwrap().status, 400);
+    let open = customers
+        .update(
+            customer,
+            &FulfilmentCustomerChanges::new().allowed_packagings(vec![]),
+        )
+        .await
+        .unwrap();
+    assert!(open.allowed_packagings.is_empty());
+}

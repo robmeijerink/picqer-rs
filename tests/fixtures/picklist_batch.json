@@ -33,6 +33,9 @@
       "length": null,
       "width": null,
       "height": null,
+      "length_mm": null,
+      "width_mm": null,
+      "height_mm": null,
       "image": "https://files.example.com/80e22539-0d53-4ecf-ad1e-2c1078598df6/original.jpg",
       "barcodes": [
         "9748715026630"
@@ -55,6 +58,9 @@
       "length": null,
       "width": null,
       "height": null,
+      "length_mm": null,
+      "width_mm": null,
+      "height_mm": null,
       "image": "https://files.example.com/07a281ab-0ad2-44f8-8979-dec0de735bb8/original.jpg",
       "barcodes": [
         "7253971842740"

@@ -8,8 +8,8 @@ use crate::reported::Reported;
 use crate::stock::StockLevel;
 use crate::tags::Tag;
 use crate::types::{
-    Centimeters, DateTime, FulfilmentCustomerId, Grams, Money, ProductFieldId, ProductId,
-    ProductSupplierId, SupplierId, VatGroupId,
+    Centimeters, DateTime, FulfilmentCustomerId, Grams, Millimeters, Money, ProductFieldId,
+    ProductId, ProductSupplierId, SupplierId, VatGroupId,
 };
 
 use crate::pricelists::PricelistPrice;
@@ -61,6 +61,8 @@ pub struct ProductSupplier {
     pub purchase_in_quantities_of: Option<i64>,
     /// Whether this is the default supplier of the product.
     pub is_default: Option<bool>,
+    /// The purchase price at this supplier, excluding VAT.
+    pub purchase_price: Option<Money>,
 }
 
 /// The value of a product field on a product.
@@ -114,8 +116,12 @@ pub struct Product {
     pub productfields: Vec<ProductFieldEntry>,
     /// The default supplier.
     pub idsupplier: Option<SupplierId>,
-    /// The fixed stock price, excluding VAT.
+    /// The fixed stock price, excluding VAT: the value of the stock.
     pub fixedstockprice: Option<Money>,
+    /// The purchase price at the default supplier, excluding VAT. Picqer reports none when there is
+    /// none, for a product of a fulfilment customer, and when the user of the API key may not see
+    /// stock prices.
+    pub purchase_price: Option<Money>,
     /// The code of the product at the supplier.
     pub productcode_supplier: Option<String>,
     /// The delivery time from the supplier in days.
@@ -131,12 +137,21 @@ pub struct Product {
     pub unlimitedstock: Option<bool>,
     /// The weight.
     pub weight: Option<Grams>,
-    /// The length. Not available for virtual compositions.
+    /// The length in whole centimeters, rounded up from the millimeters. Not available for virtual
+    /// compositions.
     pub length: Option<Centimeters>,
-    /// The width. Not available for virtual compositions.
+    /// The width in whole centimeters, rounded up from the millimeters. Not available for virtual
+    /// compositions.
     pub width: Option<Centimeters>,
-    /// The height. Not available for virtual compositions.
+    /// The height in whole centimeters, rounded up from the millimeters. Not available for virtual
+    /// compositions.
     pub height: Option<Centimeters>,
+    /// The length in millimeters, which Picqer stores. Not available for virtual compositions.
+    pub length_mm: Option<Millimeters>,
+    /// The width in millimeters, which Picqer stores. Not available for virtual compositions.
+    pub width_mm: Option<Millimeters>,
+    /// The height in millimeters, which Picqer stores. Not available for virtual compositions.
+    pub height_mm: Option<Millimeters>,
     /// The minimum amount to purchase from the supplier.
     pub minimum_purchase_quantity: Option<i64>,
     /// The batch size to purchase in.

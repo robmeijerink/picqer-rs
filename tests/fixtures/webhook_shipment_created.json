@@ -1,0 +1,58 @@
+{
+  "idhook": 228,
+  "name": "Your name for this hook",
+  "event": "picklists.shipments.created",
+  "event_triggered_at": "2016-05-20 12:32:22",
+  "data": {
+    "idshipment": 8467299,
+    "idpicklist": 7839816,
+    "idorder": 6929712,
+    "idreturn": null,
+    "idpackaging": 34,
+    "idshippingprovider": 2,
+    "idcompany_shippingprovider": 928,
+    "idcompany_shippingprovider_profile": 28123,
+    "provider": "PostNL",
+    "providername": "PostNL",
+    "public_providername": "PostNL",
+    "profile_name": "Nederland Pakket",
+    "carrier_key": "postnl",
+    "weight": 1200,
+    "labelurl": "https://examples.com/labels/label_982878.pdf",
+    "labelurl_pdf": "https://examples.com/labels/label_982878.pdf",
+    "labelurl_zpl": "https://examples.com/labels/label_982878.zpl",
+    "trackingcode": "3SPICQ019283726",
+    "trackingurl": "https://example.com/postnl/tracking/3SPICQ019283726",
+    "tracktraceurl": "https://example.com/postnl/tracking/3SPICQ019283726",
+    "created_by_iduser": 23,
+    "cancelled": false,
+    "created": "2016-05-20 12:32:22",
+    "updated": "2016-05-20 12:32:22",
+    "idfulfilment_customer": 14,
+    "parcels": [
+      {
+        "idparcel": 5412,
+        "idpackaging": 34,
+        "weight": 1200,
+        "tracking_code": "3SPICQ019283726",
+        "tracking_url": "https://example.com/postnl/tracking/3SPICQ019283726",
+        "documents": [
+          {
+            "idparcel_document": 8731,
+            "type": "label",
+            "size": "A6",
+            "format": "pdf",
+            "url": "https://examples.com/labels/label_982878.pdf"
+          },
+          {
+            "idparcel_document": 8732,
+            "type": "label",
+            "size": "A6",
+            "format": "zpl",
+            "url": "https://examples.com/labels/label_982878.zpl"
+          }
+        ]
+      }
+    ]
+  }
+}

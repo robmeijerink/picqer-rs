@@ -26,6 +26,16 @@ async fn hooks_are_listed_with_their_state() {
     assert_eq!(signed.event, Reported::Known(WebhookEvent::MovementsMoved));
     assert!(signed.address.starts_with("https://"));
     assert_eq!(
+        signed.idfulfilment_customer,
+        Some(picqer_rs::types::FulfilmentCustomerId(11014))
+    );
+    assert!(
+        hooks
+            .iter()
+            .filter(|hook| hook.secret == Some(false))
+            .all(|hook| hook.idfulfilment_customer.is_none())
+    );
+    assert_eq!(
         hooks
             .iter()
             .filter(|hook| hook.secret == Some(false))

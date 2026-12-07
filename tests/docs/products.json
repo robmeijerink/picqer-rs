@@ -152,6 +152,11 @@
           "optional"
         ],
         [
+          "purchase_price",
+          "float",
+          "optional"
+        ],
+        [
           "deliverytime",
           "integer",
           "optional"
@@ -193,6 +198,21 @@
         ],
         [
           "height",
+          "integer",
+          "optional"
+        ],
+        [
+          "length_mm",
+          "integer",
+          "optional"
+        ],
+        [
+          "width_mm",
+          "integer",
+          "optional"
+        ],
+        [
+          "height_mm",
           "integer",
           "optional"
         ],
@@ -284,6 +304,11 @@
         [
           "suppliers.productcode",
           "string",
+          "generated"
+        ],
+        [
+          "suppliers.purchase_price",
+          "float",
           "generated"
         ],
         [

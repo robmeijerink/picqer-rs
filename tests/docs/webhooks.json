@@ -18,6 +18,10 @@
       "path": "/hooks"
     },
     {
+      "method": "POST",
+      "path": "/hooks"
+    },
+    {
       "method": "DELETE",
       "path": "/hooks/{idhook}"
     },
@@ -296,6 +300,11 @@
         [
           "secret",
           "string",
+          "optional"
+        ],
+        [
+          "idfulfilment_customer",
+          "integer",
           "optional"
         ]
       ]

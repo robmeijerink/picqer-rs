@@ -4,8 +4,8 @@ use crate::country::CountryCode;
 use crate::pricelists::PricelistPrice;
 use crate::products::response::ProductType;
 use crate::types::{
-    Centimeters, FulfilmentCustomerId, Grams, MidCode, Money, ProductCode, ProductFieldId,
-    ProductName, SupplierId, VatGroupId,
+    Centimeters, FulfilmentCustomerId, Grams, MidCode, Millimeters, Money, ProductCode,
+    ProductFieldId, ProductName, PurchasePrice, SupplierId, VatGroupId,
 };
 
 /// The fields of a product that are optional both when creating and when changing one.
@@ -13,6 +13,8 @@ use crate::types::{
 struct Details {
     #[serde(skip_serializing_if = "Option::is_none")]
     fixedstockprice: Option<Money>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    purchase_price: Option<Option<PurchasePrice>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     idsupplier: Option<SupplierId>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -33,6 +35,12 @@ struct Details {
     width: Option<Centimeters>,
     #[serde(skip_serializing_if = "Option::is_none")]
     height: Option<Centimeters>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    length_mm: Option<Millimeters>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    width_mm: Option<Millimeters>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    height_mm: Option<Millimeters>,
     #[serde(skip_serializing_if = "Option::is_none")]
     minimum_purchase_quantity: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -70,12 +78,6 @@ macro_rules! product_setters {
             product_type: ProductType,
             /// Sets the weight.
             weight: Grams,
-            /// Sets the length.
-            length: Centimeters,
-            /// Sets the width.
-            width: Centimeters,
-            /// Sets the height.
-            height: Centimeters,
             /// Sets the minimum amount to purchase from the supplier.
             minimum_purchase_quantity: u32,
             /// Sets the batch size to purchase in.
@@ -95,6 +97,46 @@ macro_rules! product_setters {
             /// Sets the fulfilment customer, with Picqer Fulfilment.
             idfulfilment_customer: FulfilmentCustomerId,
         }
+
+        /// Sets the purchase price at the default supplier, excluding VAT. Picqer refuses it for
+        /// a product of a fulfilment customer with `39`, and ignores it when the user of the API
+        /// key may not see stock prices.
+        pub fn purchase_price(mut self, purchase_price: PurchasePrice) -> Self {
+            self.details.purchase_price = Some(Some(purchase_price));
+            self
+        }
+
+        dimension_setters! {
+            /// the length
+            length, length_mm,
+            /// the width
+            width, width_mm,
+            /// the height
+            height, height_mm,
+        }
+    };
+}
+
+macro_rules! dimension_setters {
+    ($(#[doc = $what:literal] $centimeters:ident, $millimeters:ident),+ $(,)?) => {
+        $(
+            #[doc = concat!("Sets ", $what, " in whole centimeters, and unsets ", $what, " in millimeters. Picqer")]
+            #[doc = concat!("will deprecate the centimeters, so prefer [`Self::", stringify!($millimeters), "`].")]
+            #[doc = "Not available for virtual compositions."]
+            pub fn $centimeters(mut self, $centimeters: Centimeters) -> Self {
+                self.details.$centimeters = Some($centimeters);
+                self.details.$millimeters = None;
+                self
+            }
+
+            #[doc = concat!("Sets ", $what, " in millimeters, and unsets ", $what, " in centimeters, so the two")]
+            #[doc = "cannot disagree. Not available for virtual compositions."]
+            pub fn $millimeters(mut self, $millimeters: Millimeters) -> Self {
+                self.details.$millimeters = Some($millimeters);
+                self.details.$centimeters = None;
+                self
+            }
+        )+
     };
 }
 
@@ -243,6 +285,12 @@ impl ProductChanges {
         self
     }
 
+    /// Removes the purchase price at the default supplier.
+    pub fn without_purchase_price(mut self) -> Self {
+        self.details.purchase_price = Some(None);
+        self
+    }
+
     product_setters!();
 }
 
@@ -294,6 +342,35 @@ mod tests {
         assert_eq!(
             serde_json::to_value(changes).unwrap(),
             serde_json::json!({"name": "New", "barcode": "123"})
+        );
+    }
+
+    #[test]
+    fn a_dimension_is_sent_in_one_unit() {
+        let value = serde_json::to_value(
+            product()
+                .length(Centimeters::new(13))
+                .length_mm(Millimeters::new(125))
+                .width_mm(Millimeters::new(45))
+                .width(Centimeters::new(5)),
+        )
+        .unwrap();
+        assert_eq!(value["length_mm"], 125);
+        assert!(value.get("length").is_none());
+        assert_eq!(value["width"], 5);
+        assert!(value.get("width_mm").is_none());
+    }
+
+    #[test]
+    fn the_purchase_price_is_set_or_removed() {
+        let price = PurchasePrice::new(Money::from_cents(1234).unwrap()).unwrap();
+        assert_eq!(
+            serde_json::to_value(product().purchase_price(price)).unwrap()["purchase_price"],
+            12.34
+        );
+        assert_eq!(
+            serde_json::to_value(ProductChanges::new().without_purchase_price()).unwrap(),
+            serde_json::json!({"purchase_price": null})
         );
     }
 }

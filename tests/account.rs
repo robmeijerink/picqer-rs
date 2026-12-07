@@ -113,6 +113,14 @@ async fn packagings_are_listed_by_status_and_fetched() {
         (active[0].length, active[0].width, active[0].height),
         (Some(33), Some(43), Some(120))
     );
+    assert_eq!(
+        (active[0].length_mm, active[0].width_mm, active[0].height_mm),
+        (
+            Some(picqer_rs::types::Millimeters::new(330)),
+            Some(picqer_rs::types::Millimeters::new(430)),
+            Some(picqer_rs::types::Millimeters::new(1200))
+        )
+    );
     assert!(active[0].active);
     assert!(
         packagings

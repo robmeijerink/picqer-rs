@@ -183,9 +183,26 @@ pub struct Shipment {
     pub updated: Option<DateTime>,
     /// The fulfilment customer the shipment belongs to, with Picqer Fulfilment.
     pub idfulfilment_customer: Option<FulfilmentCustomerId>,
-    /// The parcels of the shipment.
+    /// The parcels of the shipment, with the tracking details and labels of each. Picqer sends an
+    /// empty list for some older shipments.
     #[serde(default)]
     pub parcels: Vec<Parcel>,
+    /// The kind of shipping provider, as Picqer numbers it. The documentation does not describe it.
+    pub idshippingprovider: Option<u64>,
+    /// The label, in the format of the profile. Picqer keeps it for existing integrations and
+    /// calls it deprecated: use the documents of [`Shipment::parcels`].
+    pub labelurl: Option<String>,
+    /// The label as a PDF, when there is one. Deprecated by Picqer, like [`Shipment::labelurl`].
+    pub labelurl_pdf: Option<String>,
+    /// The label as ZPL, when there is one. Deprecated by Picqer, like [`Shipment::labelurl`].
+    pub labelurl_zpl: Option<String>,
+    /// The tracking code. Deprecated by Picqer: use the tracking code of the parcels.
+    pub trackingcode: Option<String>,
+    /// Where the shipment can be tracked. Deprecated by Picqer: use the parcels.
+    pub trackingurl: Option<String>,
+    /// Where the shipment can be tracked, the same as [`Shipment::trackingurl`]. Deprecated by
+    /// Picqer: use the parcels.
+    pub tracktraceurl: Option<String>,
 }
 
 /// A field a shipping method asks for when a shipment is made.
@@ -460,7 +477,8 @@ macro_rules! shipments_methods {
         /// Makes a shipment for a picklist and returns it.
         ///
         /// Picqer asks the shipping provider for a label, which can take up to 20 seconds. When all
-        /// products of the picklist are picked, the picklist is closed.
+        /// products of the picklist are picked, the picklist is closed. Picqer refuses a packaging,
+        /// also of a parcel, that the fulfilment customer of the picklist may not use.
         pub $($async)? fn create(
             &self,
             picklist: $crate::types::PicklistId,

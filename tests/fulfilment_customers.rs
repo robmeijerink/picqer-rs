@@ -55,6 +55,13 @@ async fn a_customer_has_its_profiles_and_last_login() {
         vec![ShippingProviderProfileId(53795)]
     );
     assert_eq!(
+        customer.allowed_packagings,
+        vec![
+            picqer_rs::types::PackagingId(3132),
+            picqer_rs::types::PackagingId(3133)
+        ]
+    );
+    assert_eq!(
         customer.last_login_at.unwrap().to_string(),
         "2026-11-02 09:30:00"
     );

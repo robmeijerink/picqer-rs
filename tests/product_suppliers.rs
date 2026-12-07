@@ -33,6 +33,10 @@ async fn the_suppliers_of_a_product_are_listed_and_fetched() {
     assert_eq!(supplier.minimum_purchase_quantity, Some(10));
     assert_eq!(supplier.purchase_in_quantities_of, Some(5));
     assert_eq!(supplier.is_default, Some(true));
+    assert_eq!(
+        supplier.purchase_price,
+        Some(picqer_rs::types::Money::from_cents(410).unwrap())
+    );
 
     let one = products
         .supplier(ProductId(9), ProductSupplierId(23180285))

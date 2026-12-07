@@ -54,6 +54,19 @@ async fn a_product_with_every_field_is_read_completely() {
     );
     assert_eq!(product.weight, Some(Grams::new(250)));
     assert_eq!(
+        product.purchase_price,
+        Some(Money::from_cents(275).unwrap())
+    );
+    assert_eq!(product.length, Some(picqer_rs::types::Centimeters::new(10)));
+    assert_eq!(
+        (product.length_mm, product.width_mm, product.height_mm),
+        (
+            Some(picqer_rs::types::Millimeters::new(95)),
+            Some(picqer_rs::types::Millimeters::new(200)),
+            Some(picqer_rs::types::Millimeters::new(300))
+        )
+    );
+    assert_eq!(
         product.country_of_origin,
         Some(Reported::Known(CountryCode::NL))
     );

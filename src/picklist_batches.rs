@@ -20,8 +20,8 @@ use crate::picklists::{Picklist, PicklistStatus};
 use crate::products::ProductFieldEntry;
 use crate::reported::Reported;
 use crate::types::{
-    DateTime, FulfilmentCustomerId, NonEmpty, PicklistBatchId, PicklistBatchPresetId, PicklistId,
-    ProductId, UserId, WarehouseId,
+    Centimeters, DateTime, FulfilmentCustomerId, Grams, Millimeters, NonEmpty, PicklistBatchId,
+    PicklistBatchPresetId, PicklistId, ProductId, UserId, WarehouseId,
 };
 
 string_enum! {
@@ -70,6 +70,20 @@ pub struct BatchProduct {
     pub productcode: Option<String>,
     /// The product code of the supplier.
     pub productcode_supplier: Option<String>,
+    /// The weight of the product.
+    pub weight: Option<Grams>,
+    /// The length of the product in whole centimeters, rounded up from the millimeters.
+    pub length: Option<Centimeters>,
+    /// The width of the product in whole centimeters, rounded up from the millimeters.
+    pub width: Option<Centimeters>,
+    /// The height of the product in whole centimeters, rounded up from the millimeters.
+    pub height: Option<Centimeters>,
+    /// The length of the product in millimeters.
+    pub length_mm: Option<Millimeters>,
+    /// The width of the product in millimeters.
+    pub width_mm: Option<Millimeters>,
+    /// The height of the product in millimeters.
+    pub height_mm: Option<Millimeters>,
     /// Where the product is picked.
     pub stock_location: Option<String>,
     /// The URL of the image of the product.

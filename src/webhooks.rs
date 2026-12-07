@@ -28,7 +28,7 @@ use crate::http::{Request, segments};
 use crate::ops::{Call, NoContent};
 use crate::pagination::Page;
 use crate::reported::Reported;
-use crate::types::{DateTime, HookId};
+use crate::types::{DateTime, FulfilmentCustomerId, HookId};
 
 bounded_string! {
     /// Your own name for a hook.
@@ -156,6 +156,9 @@ pub struct Hook {
     pub active: Option<bool>,
     /// Whether the hook has a secret, which Picqer never shows.
     pub secret: Option<bool>,
+    /// The fulfilment customer the hook is for, with Picqer Fulfilment. A hook without one gets
+    /// the events of all customers. Picqer leaves it out on accounts without Picqer Fulfilment.
+    pub idfulfilment_customer: Option<FulfilmentCustomerId>,
 }
 
 /// A hook to create.
@@ -167,6 +170,7 @@ pub struct NewHook {
     event: WebhookEvent,
     address: Url,
     secret: Option<WebhookSecret>,
+    idfulfilment_customer: Option<FulfilmentCustomerId>,
 }
 
 impl NewHook {
@@ -183,12 +187,21 @@ impl NewHook {
             event,
             address,
             secret: None,
+            idfulfilment_customer: None,
         })
     }
 
     /// Signs every delivery with a secret, so [`verify_signature`] can check them.
     pub fn secret(mut self, secret: WebhookSecret) -> Self {
         self.secret = Some(secret);
+        self
+    }
+
+    /// Only sends the events of one fulfilment customer, with Picqer Fulfilment. The customer must
+    /// be active. Events that belong to no fulfilment customer only go to hooks without one. With
+    /// the API key of a fulfilment customer, Picqer always uses the customer of the key.
+    pub fn idfulfilment_customer(mut self, customer: FulfilmentCustomerId) -> Self {
+        self.idfulfilment_customer = Some(customer);
         self
     }
 
@@ -199,6 +212,9 @@ impl NewHook {
         body.insert("address".into(), json!(self.address.as_str()));
         if let Some(secret) = &self.secret {
             body.insert("secret".into(), json!(secret.0.as_str()));
+        }
+        if let Some(customer) = self.idfulfilment_customer {
+            body.insert("idfulfilment_customer".into(), json!(customer));
         }
         Value::Object(body)
     }
@@ -528,5 +544,18 @@ mod hook_tests {
         let body = br#"{"idhook":1,"event":"orders.teleported","data":{}}"#;
         let payload = WebhookPayload::from_slice(body).unwrap();
         assert!(matches!(payload.event, Reported::Unknown(_)));
+    }
+
+    #[test]
+    fn a_hook_can_be_for_one_fulfilment_customer() {
+        let hook = NewHook::new(
+            HookName::new("Shipments of customer 14").unwrap(),
+            WebhookEvent::PicklistsShipmentsCreated,
+            Url::parse("https://example.com/x").unwrap(),
+        )
+        .unwrap();
+        assert!(hook.to_value().get("idfulfilment_customer").is_none());
+        let hook = hook.idfulfilment_customer(FulfilmentCustomerId(14));
+        assert_eq!(hook.to_value()["idfulfilment_customer"], 14);
     }
 }

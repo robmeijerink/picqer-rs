@@ -8,7 +8,7 @@ use crate::error::Result;
 use crate::http::{Request, segments};
 use crate::ops::Call;
 use crate::pagination::Page;
-use crate::types::{DateTime, PackagingId};
+use crate::types::{DateTime, Millimeters, PackagingId};
 
 bounded_string! {
     /// The name of a packaging. Picqer does not require it to be unique.
@@ -17,7 +17,8 @@ bounded_string! {
 
 /// A packaging that picklists are packed in.
 ///
-/// Picqer does not document the unit of the dimensions.
+/// Picqer stores the dimensions in whole millimeters. The dimensions in centimeters are those
+/// rounded up.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[non_exhaustive]
 pub struct Packaging {
@@ -27,12 +28,18 @@ pub struct Packaging {
     pub name: String,
     /// The barcode.
     pub barcode: Option<String>,
-    /// The length.
+    /// The length in whole centimeters.
     pub length: Option<i64>,
-    /// The width.
+    /// The width in whole centimeters.
     pub width: Option<i64>,
-    /// The height.
+    /// The height in whole centimeters.
     pub height: Option<i64>,
+    /// The length in millimeters.
+    pub length_mm: Option<Millimeters>,
+    /// The width in millimeters.
+    pub width_mm: Option<Millimeters>,
+    /// The height in millimeters.
+    pub height_mm: Option<Millimeters>,
     /// Whether Picqer may advise this packaging.
     pub use_in_auto_advice: Option<bool>,
     /// Whether the packaging is in use.
@@ -59,7 +66,8 @@ pub enum PackagingStatus {
 
 /// A packaging to create. Picqer creates it as an active one.
 ///
-/// Picqer refuses a dimension that is negative or a fraction.
+/// The documentation requires all three dimensions when one is given, so they are set together.
+/// Picqer refuses a negative dimension.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NewPackaging {
     name: PackagingName,
@@ -71,6 +79,12 @@ pub struct NewPackaging {
     width: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     height: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    length_mm: Option<Millimeters>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    width_mm: Option<Millimeters>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    height_mm: Option<Millimeters>,
     #[serde(skip_serializing_if = "Option::is_none")]
     use_in_auto_advice: Option<bool>,
 }
@@ -84,6 +98,9 @@ impl NewPackaging {
             length: None,
             width: None,
             height: None,
+            length_mm: None,
+            width_mm: None,
+            height_mm: None,
             use_in_auto_advice: None,
         }
     }
@@ -94,11 +111,32 @@ impl NewPackaging {
         self
     }
 
-    /// Sets the dimensions.
+    /// Sets the dimensions in whole centimeters, and unsets those in millimeters. Picqer will
+    /// deprecate the centimeters, so prefer [`Self::dimensions_mm`].
     pub fn dimensions(mut self, length: u32, width: u32, height: u32) -> Self {
         self.length = Some(length);
         self.width = Some(width);
         self.height = Some(height);
+        self.length_mm = None;
+        self.width_mm = None;
+        self.height_mm = None;
+        self
+    }
+
+    /// Sets the dimensions in millimeters, and unsets those in centimeters, so the two cannot
+    /// disagree.
+    pub fn dimensions_mm(
+        mut self,
+        length: Millimeters,
+        width: Millimeters,
+        height: Millimeters,
+    ) -> Self {
+        self.length_mm = Some(length);
+        self.width_mm = Some(width);
+        self.height_mm = Some(height);
+        self.length = None;
+        self.width = None;
+        self.height = None;
         self
     }
 
@@ -122,6 +160,12 @@ pub struct PackagingChanges {
     width: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     height: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    length_mm: Option<Millimeters>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    width_mm: Option<Millimeters>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    height_mm: Option<Millimeters>,
     #[serde(skip_serializing_if = "Option::is_none")]
     use_in_auto_advice: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -152,11 +196,32 @@ impl PackagingChanges {
         self
     }
 
-    /// Changes the dimensions.
+    /// Changes the dimensions in whole centimeters, and unsets those in millimeters. Picqer will
+    /// deprecate the centimeters, so prefer [`Self::dimensions_mm`].
     pub fn dimensions(mut self, length: u32, width: u32, height: u32) -> Self {
         self.length = Some(length);
         self.width = Some(width);
         self.height = Some(height);
+        self.length_mm = None;
+        self.width_mm = None;
+        self.height_mm = None;
+        self
+    }
+
+    /// Changes the dimensions in millimeters, and unsets those in centimeters, so the two cannot
+    /// disagree.
+    pub fn dimensions_mm(
+        mut self,
+        length: Millimeters,
+        width: Millimeters,
+        height: Millimeters,
+    ) -> Self {
+        self.length_mm = Some(length);
+        self.width_mm = Some(width);
+        self.height_mm = Some(height);
+        self.length = None;
+        self.width = None;
+        self.height = None;
         self
     }
 
@@ -285,6 +350,32 @@ mod tests {
         assert_eq!(
             serde_json::to_value(changes).unwrap(),
             serde_json::json!({"barcode": null, "active": false})
+        );
+    }
+
+    #[test]
+    fn dimensions_are_sent_in_one_unit() {
+        let millimeters = NewPackaging::new(PackagingName::new("Box").unwrap())
+            .dimensions(1, 2, 3)
+            .dimensions_mm(
+                Millimeters::new(145),
+                Millimeters::new(200),
+                Millimeters::new(300),
+            );
+        assert_eq!(
+            serde_json::to_value(millimeters).unwrap(),
+            serde_json::json!({"name": "Box", "length_mm": 145, "width_mm": 200, "height_mm": 300})
+        );
+        let centimeters = PackagingChanges::new()
+            .dimensions_mm(
+                Millimeters::new(1),
+                Millimeters::new(2),
+                Millimeters::new(3),
+            )
+            .dimensions(15, 20, 30);
+        assert_eq!(
+            serde_json::to_value(centimeters).unwrap(),
+            serde_json::json!({"length": 15, "width": 20, "height": 30})
         );
     }
 }

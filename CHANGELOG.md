@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.0 - 2026-12-07
+
+Follows the Picqer API changes of 1 to 4 December 2026.
+
+- Dimensions in millimeters, which Picqer stores since 3 December: `length_mm`, `width_mm` and `height_mm` on `Product`, `Packaging`, `BatchProduct` and the `RequestedParcel` of the shipping integration protocol, setters of the same names on `NewProduct` and `ProductChanges`, and `dimensions_mm` on `NewPackaging` and `PackagingChanges`, with the new type `Millimeters`. Setting a dimension in one unit unsets it in the other.
+- The purchase price of a product at a supplier, added on 2 December: `purchase_price` on `Product` and `ProductSupplier`, and on `NewProduct`, `ProductChanges` (with `without_purchase_price`), `NewProductSupplier` and `ProductSupplierChanges` (with `without_purchase_price`), with the new type `PurchasePrice`, which is not negative.
+- `FulfilmentCustomer::allowed_packagings` and the setter of the same name, added on 4 December.
+- `Hook::idfulfilment_customer` and `NewHook::idfulfilment_customer`, documented on 1 December.
+- `BatchProduct` also reads the weight and the dimensions in centimeters.
+- `Shipment` also reads `idshippingprovider` and the label and tracking fields of the shipment itself (`labelurl`, `labelurl_pdf`, `labelurl_zpl`, `trackingcode`, `trackingurl`, `tracktraceurl`), which the example of the `picklists.shipments.created` webhook shows since 1 December. Picqer calls them deprecated in favour of `parcels`.
+- The `product_suppliers` example sets a purchase price, and `tags_and_packagings` gives a packaging its dimensions in millimeters.
+- Document that a packaging a fulfilment customer may not use is refused as packaging advice and for a shipment, and where the price of a new line of a purchase order starts.
+- Require `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649 and RUSTSEC-2026-0650: `WebhookPayload::from_slice` parses untrusted bodies. The lockfile also moves off the yanked `pin-project-lite` 0.2.17.
+- Refresh the snapshot of the documentation.
+
 ## 1.2.0 - 2026-12-01
 
 Follows the Picqer API changes of 11 and 19 November 2026.

@@ -293,7 +293,8 @@ macro_rules! picklists_methods {
             self.client.execute($crate::picklists::packaging_advice(id)) $(.$await)?
         }
 
-        /// Sets the packaging advice of a picklist.
+        /// Sets the packaging advice of a picklist. Picqer refuses a packaging that the fulfilment
+        /// customer of the picklist may not use with `21`.
         pub $($async)? fn set_packaging_advice(
             &self,
             id: $crate::types::PicklistId,

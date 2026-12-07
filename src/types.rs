@@ -644,6 +644,47 @@ impl Centimeters {
     }
 }
 
+/// A length in millimeters, with the same leniency as [`Grams`]. Picqer stores the dimensions of
+/// products and packagings in whole millimeters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Millimeters(i64);
+
+impl Millimeters {
+    /// A length in millimeters.
+    pub fn new(millimeters: u32) -> Self {
+        Self(i64::from(millimeters))
+    }
+
+    /// The length in millimeters.
+    pub const fn get(self) -> i64 {
+        self.0
+    }
+}
+
+/// A purchase price, excluding VAT. Picqer refuses a negative one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
+#[serde(transparent)]
+pub struct PurchasePrice(Money);
+
+impl PurchasePrice {
+    /// Validates a purchase price.
+    pub fn new(price: Money) -> Result<Self, ValidationError> {
+        if price.cents() < 0 {
+            return Err(ValidationError::new(
+                "purchase price",
+                format!("{price} is negative"),
+            ));
+        }
+        Ok(Self(price))
+    }
+
+    /// The price.
+    pub const fn get(self) -> Money {
+        self.0
+    }
+}
+
 /// A percentage, such as the rate of a VAT group. Picqer reports it as a whole number or a
 /// fraction.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Serialize)]
@@ -896,6 +937,19 @@ mod tests {
         assert_eq!(serde_json::from_str::<Grams>("-1").unwrap().get(), -1);
         assert_eq!(Grams::new(250).get(), 250);
         assert_eq!(Centimeters::new(12).get(), 12);
+        assert_eq!(Millimeters::new(125).get(), 125);
+    }
+
+    #[test]
+    fn a_purchase_price_is_not_negative() {
+        let price = Money::from_cents(1234).unwrap();
+        assert_eq!(PurchasePrice::new(price).unwrap().get(), price);
+        assert!(PurchasePrice::new(Money::from_cents(0).unwrap()).is_ok());
+        assert!(PurchasePrice::new(Money::from_cents(-1).unwrap()).is_err());
+        assert_eq!(
+            serde_json::to_value(PurchasePrice::new(price).unwrap()).unwrap(),
+            serde_json::json!(12.34)
+        );
     }
 
     #[test]

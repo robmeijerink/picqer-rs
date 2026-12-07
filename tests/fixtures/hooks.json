@@ -24,6 +24,6 @@
     "address": "https://example.com/picqer-rs-live-secret",
     "active": false,
     "secret": true,
-    "idfulfilment_customer": null
+    "idfulfilment_customer": 11014
   }
 ]

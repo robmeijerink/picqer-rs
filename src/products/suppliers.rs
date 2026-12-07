@@ -8,7 +8,7 @@ use crate::error::Result;
 use crate::http::{Request, segments};
 use crate::ops::{Call, NoContent};
 use crate::products::response::ProductSupplier;
-use crate::types::{ProductId, ProductSupplierId, SupplierId};
+use crate::types::{ProductId, ProductSupplierId, PurchasePrice, SupplierId};
 
 bounded_string! {
     /// The code of a product at a supplier, which Picqer takes up to 255 characters of.
@@ -35,6 +35,8 @@ pub struct NewProductSupplier {
     purchase_in_quantities_of: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     is_default: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    purchase_price: Option<PurchasePrice>,
 }
 
 impl NewProductSupplier {
@@ -47,6 +49,7 @@ impl NewProductSupplier {
             minimum_purchase_quantity: None,
             purchase_in_quantities_of: None,
             is_default: None,
+            purchase_price: None,
         }
     }
 
@@ -77,6 +80,13 @@ impl NewProductSupplier {
     /// Makes this the default supplier of the product.
     pub fn make_default(mut self) -> Self {
         self.is_default = Some(true);
+        self
+    }
+
+    /// Sets the purchase price at the supplier, excluding VAT. Picqer refuses it for a product of a
+    /// fulfilment customer with `39`.
+    pub fn purchase_price(mut self, purchase_price: PurchasePrice) -> Self {
+        self.purchase_price = Some(purchase_price);
         self
     }
 }
@@ -147,6 +157,22 @@ impl ProductSupplierChanges {
     /// Removes the batch size to purchase in.
     pub fn without_purchase_in_quantities_of(mut self) -> Self {
         self.fields.insert("purchase_in_quantities_of", Value::Null);
+        self
+    }
+
+    /// Sets the purchase price at the supplier, excluding VAT. Picqer refuses it for a product of a
+    /// fulfilment customer with `39`.
+    pub fn purchase_price(mut self, purchase_price: PurchasePrice) -> Self {
+        self.fields.insert(
+            "purchase_price",
+            serde_json::to_value(purchase_price).expect("a price serializes"),
+        );
+        self
+    }
+
+    /// Removes the purchase price at the supplier.
+    pub fn without_purchase_price(mut self) -> Self {
+        self.fields.insert("purchase_price", Value::Null);
         self
     }
 
@@ -264,5 +290,27 @@ mod tests {
         assert!(SupplierProductCode::new("a").is_ok());
         assert!(SupplierProductCode::new("a".repeat(255)).is_ok());
         assert!(SupplierProductCode::new("a".repeat(256)).is_err());
+    }
+
+    #[test]
+    fn the_purchase_price_is_set_or_removed() {
+        let price = PurchasePrice::new(crate::types::Money::from_cents(410).unwrap()).unwrap();
+        assert_eq!(
+            serde_json::to_value(NewProductSupplier::new(SupplierId(4)).purchase_price(price))
+                .unwrap(),
+            json!({"idsupplier": 4, "purchase_price": 4.1})
+        );
+        assert_eq!(
+            ProductSupplierChanges::new()
+                .purchase_price(price)
+                .to_value(),
+            json!({"purchase_price": 4.1})
+        );
+        assert_eq!(
+            ProductSupplierChanges::new()
+                .without_purchase_price()
+                .to_value(),
+            json!({"purchase_price": null})
+        );
     }
 }

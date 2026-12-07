@@ -26,7 +26,7 @@ use crate::customers::Language;
 use crate::error::{Error, Result, ValidationError};
 use crate::reported::Reported;
 use crate::shipments::{CarrierKey, DocumentFormat, DocumentSize};
-use crate::types::{Date, Grams, Money, PackagingId};
+use crate::types::{Date, Grams, Millimeters, Money, PackagingId};
 
 /// The version of the protocol, which every request and answer carries.
 pub const PROTOCOL_VERSION: &str = "1.0";
@@ -250,12 +250,18 @@ pub struct RequestedParcel {
     pub idpackaging: Option<PackagingId>,
     /// The weight in grams.
     pub weight: Option<Grams>,
-    /// The length of the packaging in centimetres.
+    /// The length of the packaging in whole centimetres, rounded up from the millimetres.
     pub length: Option<i64>,
-    /// The width of the packaging in centimetres.
+    /// The width of the packaging in whole centimetres, rounded up from the millimetres.
     pub width: Option<i64>,
-    /// The height of the packaging in centimetres.
+    /// The height of the packaging in whole centimetres, rounded up from the millimetres.
     pub height: Option<i64>,
+    /// The length of the packaging in millimetres.
+    pub length_mm: Option<Millimeters>,
+    /// The width of the packaging in millimetres.
+    pub width_mm: Option<Millimeters>,
+    /// The height of the packaging in millimetres.
+    pub height_mm: Option<Millimeters>,
 }
 
 /// A product that goes through customs.
@@ -647,7 +653,7 @@ mod tests {
                     "pickup_point_data": [],
                     "language": "nl",
                     "parcels": [
-                        {"idpackaging": 3314543, "weight": 29388, "length": 40, "width": 30, "height": 10}
+                        {"idpackaging": 3314543, "weight": 29388, "length": 40, "width": 30, "height": 10, "length_mm": 400, "width_mm": 300, "height_mm": 100}
                     ]
                 }
             }
@@ -661,6 +667,7 @@ mod tests {
         assert_eq!(shipment.recipient.country.as_deref(), Some("nl"));
         assert_eq!(shipment.pickup_point_data, json!([]));
         assert_eq!(shipment.parcels[0].length, Some(40));
+        assert_eq!(shipment.parcels[0].length_mm, Some(Millimeters::new(400)));
         assert_eq!(
             shipment.language.as_ref().unwrap().known(),
             Some(&Language::Nl)

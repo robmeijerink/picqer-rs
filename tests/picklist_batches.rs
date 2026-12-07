@@ -80,6 +80,8 @@ async fn a_single_batch_comes_with_its_products_and_picklists() {
     assert_eq!(product.amount_picked, Some(0));
     assert!(!product.barcodes.is_empty());
     assert!(product.stock_location.is_some());
+    assert!(product.weight.is_some());
+    assert_eq!(product.length_mm, None);
     assert_eq!(batch.picklists.len(), 3);
     let picklist = &batch.picklists[0];
     assert_eq!(picklist.status, Some(Reported::Known(PicklistStatus::New)));

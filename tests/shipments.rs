@@ -239,3 +239,35 @@ async fn a_failing_provider_comes_back_as_an_api_error_with_the_code() {
             .is_not_found()
     );
 }
+
+#[test]
+fn the_shipment_of_a_webhook_is_read_with_its_label_and_tracking_fields() {
+    use picqer_rs::webhooks::{WebhookEvent, WebhookPayload};
+
+    let payload =
+        WebhookPayload::from_slice(common::fixture("webhook_shipment_created").as_bytes()).unwrap();
+    assert_eq!(
+        payload.event,
+        Reported::Known(WebhookEvent::PicklistsShipmentsCreated)
+    );
+    let shipment: picqer_rs::shipments::Shipment = payload.data_as().unwrap();
+    assert_eq!(shipment.idshipment, ShipmentId(8467299));
+    assert_eq!(
+        shipment.idfulfilment_customer,
+        Some(picqer_rs::types::FulfilmentCustomerId(14))
+    );
+    assert_eq!(shipment.weight, Some(picqer_rs::types::Grams::new(1200)));
+    assert_eq!(shipment.idshippingprovider, Some(2));
+    assert_eq!(
+        shipment.labelurl_zpl.as_deref(),
+        Some("https://examples.com/labels/label_982878.zpl")
+    );
+    assert_eq!(shipment.trackingcode.as_deref(), Some("3SPICQ019283726"));
+    assert_eq!(shipment.tracktraceurl, shipment.trackingurl);
+    assert_eq!(shipment.parcels.len(), 1);
+    assert_eq!(
+        shipment.parcels[0].tracking_code.as_deref(),
+        Some("3SPICQ019283726")
+    );
+    assert_eq!(shipment.parcels[0].documents.len(), 2);
+}

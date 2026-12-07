@@ -11,6 +11,7 @@ mod common;
 
 use picqer_rs::packagings::{NewPackaging, PackagingChanges, PackagingName, PackagingStatus};
 use picqer_rs::tags::{HexColor, NewTag, TagChanges, TagTitle};
+use picqer_rs::types::Millimeters;
 
 #[tokio::main]
 async fn main() -> picqer_rs::Result<()> {
@@ -45,11 +46,18 @@ async fn main() -> picqer_rs::Result<()> {
         None => {
             client
                 .packagings()
-                .create(&NewPackaging::new(name).dimensions(30, 20, 10))
+                .create(&NewPackaging::new(name).dimensions_mm(
+                    Millimeters::new(300),
+                    Millimeters::new(200),
+                    Millimeters::new(95),
+                ))
                 .await?
         }
     };
-    println!("packaging {}", packaging.idpackaging);
+    println!(
+        "packaging {}: {:?} x {:?} x {:?} mm",
+        packaging.idpackaging, packaging.length_mm, packaging.width_mm, packaging.height_mm
+    );
     client
         .packagings()
         .update(
