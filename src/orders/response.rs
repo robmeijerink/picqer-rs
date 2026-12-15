@@ -55,7 +55,8 @@ pub struct OrderProduct {
     pub amount_cancelled: Option<i64>,
     /// The weight in grams.
     pub weight: Option<i64>,
-    /// The line this line is a part of, when the product is a composition.
+    /// The line of the virtual composition this line is a part of. Picqer adds these lines, for
+    /// example when an order is allocated, and they cannot be changed or taken out.
     pub partof_idorder_product: Option<OrderProductId>,
     /// Whether the product has parts.
     pub has_parts: Option<bool>,

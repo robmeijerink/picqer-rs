@@ -29,7 +29,7 @@ that need an id of your account take it as an argument, and each one starts with
 | `customers` | Customers with an address and a tag | writes, cleans up |
 | `picklist_workflow` | Picking, shipping and closing a picklist | writes |
 | `picklist_batches` | Open batches, adding and removing a picklist, presets | writes, cleans up |
-| `picking_containers` | Making, renaming, linking and deleting a picking container | writes, cleans up |
+| `picking_containers` | Making, renaming, linking, unlinking and deleting a picking container | writes, cleans up |
 | `locations` | Locations, linking one to a product | writes, cleans up |
 | `backorders` | Listing backorders and processing them | reads, writes with `process` |
 | `purchasing` | A supplier, a purchase order and a receipt | writes, cleans up |

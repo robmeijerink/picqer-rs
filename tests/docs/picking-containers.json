@@ -24,6 +24,10 @@
     {
       "method": "POST",
       "path": "/picking-containers/{idpicking_container}/link"
+    },
+    {
+      "method": "POST",
+      "path": "/picking-containers/{idpicking_container}/unlink"
     }
   ],
   "tables": [

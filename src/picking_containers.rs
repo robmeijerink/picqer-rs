@@ -116,6 +116,13 @@ pub(crate) fn link(id: PickingContainerId, picklist: PicklistId) -> Result<Call<
     ))
 }
 
+pub(crate) fn unlink(id: PickingContainerId) -> Call<PickingContainer> {
+    Call::new(Request::new(
+        Method::POST,
+        segments(&[&"picking-containers", &id, &"unlink"]),
+    ))
+}
+
 macro_rules! picking_containers_methods {
     ($($async:ident)?; $($await:ident)?) => {
         /// Lists one page of picking containers.
@@ -170,13 +177,25 @@ macro_rules! picking_containers_methods {
 
         /// Links a picklist to a picking container. A container holds one picklist, so a picklist
         /// that was linked takes the place of the one before it, and a picklist that was in another
-        /// container leaves it. Picqer has no call to unlink one without deleting the container.
+        /// container leaves it. A container stays linked after its picklist is closed, until it
+        /// is linked to another picklist or unlinked.
         pub $($async)? fn link(
             &self,
             id: $crate::types::PickingContainerId,
             picklist: $crate::types::PicklistId,
         ) -> $crate::error::Result<$crate::picking_containers::PickingContainer> {
             self.client.execute($crate::picking_containers::link(id, picklist)?) $(.$await)?
+        }
+
+        /// Takes the picklist out of a picking container, whatever the status of the picklist,
+        /// and returns the container. The picklist itself does not change. A container without a
+        /// picklist stays as it is, so this can be sent again. Picqer refuses it for the API key
+        /// of a fulfilment customer with `31`.
+        pub $($async)? fn unlink(
+            &self,
+            id: $crate::types::PickingContainerId,
+        ) -> $crate::error::Result<$crate::picking_containers::PickingContainer> {
+            self.client.execute($crate::picking_containers::unlink(id)) $(.$await)?
         }
     };
 }

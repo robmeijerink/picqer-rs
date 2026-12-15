@@ -280,7 +280,8 @@ macro_rules! orders_methods {
         }
 
         /// Lowers the free stock for a concept or expected order, so a shop only shows what is
-        /// really available.
+        /// really available. For a virtual composition, Picqer adds a line for each part, with
+        /// `partof_idorder_product` set to the line of the composition; deallocating keeps them.
         pub $($async)? fn allocate(&self, id: $crate::types::OrderId) -> $crate::error::Result<$crate::orders::Order> {
             self.client.execute($crate::orders::transition(id, "allocate")) $(.$await)?
         }
@@ -336,7 +337,9 @@ macro_rules! orders_methods {
             self.client.execute($crate::orders::add_line(id, line)?) $(.$await)?
         }
 
-        /// Changes a line of an order.
+        /// Changes a line of an order. Picqer refuses a line that is a part of a virtual composition
+        /// with `46`; change the composition instead, after which Picqer makes the lines of its
+        /// parts again, with new ids.
         pub $($async)? fn update_line(
             &self,
             id: $crate::types::OrderId,
@@ -346,7 +349,8 @@ macro_rules! orders_methods {
             self.client.execute($crate::orders::update_line(id, line, changes)?) $(.$await)?
         }
 
-        /// Takes a line out of an order that is a concept.
+        /// Takes a line out of an order that is a concept. Picqer refuses a line that is a part of a
+        /// virtual composition with `46`.
         pub $($async)? fn remove_line(
             &self,
             id: $crate::types::OrderId,

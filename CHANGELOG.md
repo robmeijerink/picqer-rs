@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 - 2026-12-15
+
+Follows the Picqer API changes of 8 December 2026.
+
+- `picking_containers().unlink` takes the picklist out of a picking container, whatever the status of the picklist. The `picking_containers` example shows it.
+- Document that allocating a concept or expected order with a virtual composition adds lines for its parts, which cannot be changed or taken out. The documentation of the orders still says such an order cannot be allocated; the account this crate was checked against allocated one.
+- Refresh the snapshot of the documentation.
+
 ## 1.3.0 - 2026-12-07
 
 Follows the Picqer API changes of 1 to 4 December 2026.

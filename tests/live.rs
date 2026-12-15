@@ -388,14 +388,15 @@ async fn every_reading_endpoint_returns_what_the_types_expect() {
         .await
         .unwrap_err();
     assert!(error.is_not_found());
-    assert!(
-        client
-            .products()
-            .compositions_all(product.idproduct)
-            .await
-            .unwrap()
-            .is_empty()
-    );
+    let compositions = client
+        .products()
+        .compositions_all(product.idproduct)
+        .await
+        .unwrap();
+    assert!(compositions.iter().all(|composition| matches!(
+        composition.product_type,
+        Reported::Known(ProductType::VirtualComposition | ProductType::CompositionWithStock)
+    )));
 
     client
         .products()
@@ -2370,6 +2371,24 @@ async fn a_picking_container_can_be_made_linked_and_deleted() {
                 .list_all(PickingContainerQuery::new().idpicklist(first))
                 .await?
                 .is_empty()
+        );
+        let unlinked = containers.unlink(two.idpicking_container).await?;
+        assert_eq!(unlinked.idpicklist, None);
+        assert!(
+            containers
+                .list_all(PickingContainerQuery::new().idpicklist(second))
+                .await?
+                .is_empty()
+        );
+        let again = containers.unlink(two.idpicking_container).await?;
+        assert_eq!(again.idpicklist, None);
+        let gone = containers
+            .unlink(picqer_rs::types::PickingContainerId(999_999_999))
+            .await
+            .unwrap_err();
+        assert_eq!(
+            gone.as_api().unwrap().code,
+            Some(Reported::Known(picqer_rs::ErrorCode::ItemNotFound))
         );
         let unknown = containers
             .link(two.idpicking_container, picqer_rs::types::PicklistId(1))
@@ -4695,4 +4714,169 @@ async fn a_fulfilment_customer_can_be_limited_to_packagings() {
         .await
         .unwrap();
     assert!(open.allowed_packagings.is_empty());
+}
+
+#[tokio::test]
+#[ignore = "needs a Picqer Fulfilment account, takes a minute"]
+async fn an_order_with_a_virtual_composition_is_allocated_with_its_parts() {
+    use picqer_rs::orders::{NewOrder, NewOrderProduct, OrderLineChanges, OrderQuery, OrderStatus};
+    use std::num::NonZeroU32;
+
+    let client = client();
+    let reference = "picqer-rs-live-virtual";
+    let mut virtual_product = None;
+    for status in [ProductStatus::Inactive, ProductStatus::Active] {
+        let query = ProductQuery::new()
+            .status(status)
+            .productcode(ProductCode::new(reference).unwrap());
+        if let Some(product) = client
+            .products()
+            .list_all(&query)
+            .await
+            .unwrap()
+            .into_iter()
+            .next()
+        {
+            virtual_product = Some(product);
+            break;
+        }
+    }
+    let virtual_product =
+        virtual_product.expect("the virtual composition picqer-rs-live-virtual with a part");
+    assert_eq!(
+        virtual_product.product_type,
+        Some(Reported::Known(ProductType::VirtualComposition))
+    );
+    let customer = client
+        .customers()
+        .list(
+            &picqer_rs::customers::CustomerQuery::new(),
+            picqer_rs::pagination::Page::FIRST,
+        )
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|customer| customer.idfulfilment_customer == virtual_product.idfulfilment_customer)
+        .expect("a customer of the fulfilment customer of the composition")
+        .idcustomer;
+    client
+        .products()
+        .activate(virtual_product.idproduct)
+        .await
+        .unwrap();
+
+    macro_rules! ensure {
+        ($condition:expr) => {
+            if !$condition {
+                return Err(picqer_rs::Error::UnexpectedResponse(stringify!($condition)));
+            }
+        };
+    }
+    let mut order_id = None;
+    let result = async {
+        let mut order = None;
+        for status in [OrderStatus::Concept, OrderStatus::Cancelled] {
+            let found = client
+                .orders()
+                .list_all(&OrderQuery::new().reference(reference).status(status))
+                .await?;
+            if let Some(found) = found.into_iter().next() {
+                if status == OrderStatus::Cancelled {
+                    client.orders().undo_cancellation(found.idorder).await?;
+                }
+                order = Some(
+                    wait_for_status(&client, found.idorder, &[OrderStatus::Concept], 60).await,
+                );
+                break;
+            }
+        }
+        let order = match order {
+            Some(order) => order,
+            None => {
+                let line =
+                    NewOrderProduct::by_id(virtual_product.idproduct, NonZeroU32::new(1).unwrap());
+                client
+                    .orders()
+                    .create(
+                        &NewOrder::for_customer(
+                            customer,
+                            picqer_rs::types::NonEmpty::new(vec![line]).unwrap(),
+                        )
+                        .reference(reference),
+                    )
+                    .await?
+            }
+        };
+        let id = order.idorder;
+        order_id = Some(id);
+        ensure!(order.status == Reported::Known(OrderStatus::Concept));
+
+        client.orders().allocate(id).await?;
+        let mut found = None;
+        for _ in 0..50 {
+            let lines = client.orders().lines(id).await?;
+            let composition = lines
+                .iter()
+                .find(|line| line.idproduct == virtual_product.idproduct)
+                .cloned();
+            if let Some(composition) = composition {
+                let part = lines
+                    .iter()
+                    .find(|line| line.partof_idorder_product == Some(composition.idorder_product))
+                    .cloned();
+                if let Some(part) = part {
+                    found = Some((composition, part));
+                    break;
+                }
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+        }
+        let (composition, part) = found.ok_or(picqer_rs::Error::UnexpectedResponse(
+            "allocating made no line for the part",
+        ))?;
+        ensure!(composition.has_parts == Some(true));
+
+        let bad_request = Some(Reported::Known(picqer_rs::ErrorCode::BadRequest));
+        let changed = client
+            .orders()
+            .update_line(
+                id,
+                part.idorder_product,
+                &OrderLineChanges::new().amount(NonZeroU32::new(3).unwrap()),
+            )
+            .await;
+        ensure!(
+            changed
+                .as_ref()
+                .err()
+                .and_then(|error| error.as_api())
+                .map(|api| api.code.clone())
+                == Some(bad_request.clone())
+        );
+        let removed = client.orders().remove_line(id, part.idorder_product).await;
+        ensure!(
+            removed
+                .as_ref()
+                .err()
+                .and_then(|error| error.as_api())
+                .map(|api| api.code.clone())
+                == Some(bad_request)
+        );
+        client.orders().deallocate(id).await?;
+        Ok::<(), picqer_rs::Error>(())
+    }
+    .await;
+    let cancelled = match order_id {
+        Some(id) => client.orders().cancel(id).await,
+        None => Ok(()),
+    };
+    if let Err(error) = cancelled {
+        eprintln!("could not cancel the order: {error}");
+    }
+    client
+        .products()
+        .inactivate(virtual_product.idproduct)
+        .await
+        .unwrap();
+    result.unwrap();
 }

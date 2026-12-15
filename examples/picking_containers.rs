@@ -1,7 +1,7 @@
-//! Makes a picking container, links a picklist to it and deletes it again.
+//! Makes a picking container, links a picklist to it, unlinks it and deletes the container again.
 //!
 //! Writes to the account. A container holds one picklist: linking another one takes the place of
-//! the first.
+//! the first. A container stays linked after its picklist is closed, until it is unlinked.
 //!
 //! ```sh
 //! cargo run --example picking_containers
@@ -43,6 +43,8 @@ async fn main() -> picqer_rs::Result<()> {
             )
             .await?;
         println!("{} container(s) hold the picklist", linked.len());
+        let unlinked = containers.unlink(made.idpicking_container).await?;
+        println!("unlinked, picklist now {:?}", unlinked.idpicklist);
     }
 
     containers.delete(made.idpicking_container).await?;

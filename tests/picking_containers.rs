@@ -75,6 +75,13 @@ async fn a_container_is_made_renamed_linked_and_deleted() {
         .expect(1)
         .mount(&server)
         .await;
+    Mock::given(method("POST"))
+        .and(path("/picking-containers/3/unlink"))
+        .and(wiremock::matchers::body_string(""))
+        .respond_with(respond("picking_container_created"))
+        .expect(1)
+        .mount(&server)
+        .await;
     Mock::given(method("DELETE"))
         .and(path("/picking-containers/3"))
         .respond_with(ResponseTemplate::new(204))
@@ -95,6 +102,8 @@ async fn a_container_is_made_renamed_linked_and_deleted() {
         .unwrap();
     let linked = containers.link(id, PicklistId(8)).await.unwrap();
     assert!(linked.idpicklist.is_some());
+    let unlinked = containers.unlink(id).await.unwrap();
+    assert_eq!(unlinked.idpicklist, None);
     containers.delete(id).await.unwrap();
 }
 
