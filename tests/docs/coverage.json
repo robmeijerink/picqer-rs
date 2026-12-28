@@ -106,6 +106,20 @@
       ],
       "not_covered": []
     },
+    "fulfilment-invoicing": {
+      "covered": [],
+      "not_covered": [
+        "DELETE /fulfilment/charges/{idfulfilment_charge}",
+        "GET /fulfilment/charges",
+        "GET /fulfilment/charges/{idfulfilment_charge}",
+        "GET /fulfilment/customers/{idfulfilment_customer}/invoices/draft?end_date=2026-12-31",
+        "GET /fulfilment/invoices",
+        "GET /fulfilment/invoices/{idfulfilment_invoice}",
+        "POST /fulfilment/charges",
+        "POST /fulfilment/customers/{idfulfilment_customer}/invoices",
+        "PUT /fulfilment/charges/{idfulfilment_charge}"
+      ]
+    },
     "introduction": {
       "covered": [],
       "not_covered": [

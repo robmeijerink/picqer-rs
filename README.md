@@ -304,7 +304,7 @@ Picqer refuses an offset above 10,000 for the extras and their registrations, so
 
 ## What is not included
 
-Not covered: `GET /movements`, which exists but has no documentation page and answered an empty list on the account this crate was checked against, so its fields are not known; the deprecated order notes and the old JSON push for custom shipping methods, for which Picqer recommends the newer protocol. The requests Picqer makes to endpoints of yours, for webhooks and shipping providers, are described by types and are not requests this crate makes.
+Not covered: `GET /movements`, which exists but has no documentation page and answered an empty list on the account this crate was checked against, so its fields are not known; the deprecated order notes and the old JSON push for custom shipping methods, for which Picqer recommends the newer protocol. The fulfilment invoicing that Picqer added on 28 December 2026 (charges, invoices, the draft invoice and marking a period as invoiced) is not covered yet: Picqer rolls it out gradually and says it can still change, and the account this crate is checked against does not have it, so it could not be checked. The requests Picqer makes to endpoints of yours, for webhooks and shipping providers, are described by types and are not requests this crate makes.
 
 Pricelists are read only here, as documented.
 

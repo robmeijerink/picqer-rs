@@ -1,0 +1,419 @@
+{
+  "title": "Fulfilment invoicing",
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/fulfilment/charges"
+    },
+    {
+      "method": "GET",
+      "path": "/fulfilment/charges/{idfulfilment_charge}"
+    },
+    {
+      "method": "POST",
+      "path": "/fulfilment/charges"
+    },
+    {
+      "method": "POST",
+      "path": "/fulfilment/charges"
+    },
+    {
+      "method": "PUT",
+      "path": "/fulfilment/charges/{idfulfilment_charge}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/fulfilment/charges/{idfulfilment_charge}"
+    },
+    {
+      "method": "GET",
+      "path": "/fulfilment/invoices"
+    },
+    {
+      "method": "GET",
+      "path": "/fulfilment/invoices/{idfulfilment_invoice}"
+    },
+    {
+      "method": "GET",
+      "path": "/fulfilment/customers/{idfulfilment_customer}/invoices/draft?end_date=2026-12-31"
+    },
+    {
+      "method": "POST",
+      "path": "/fulfilment/customers/{idfulfilment_customer}/invoices"
+    }
+  ],
+  "tables": [
+    {
+      "heading": "Attributes",
+      "columns": [
+        "name",
+        "type",
+        "required"
+      ],
+      "rows": [
+        [
+          "idfulfilment_charge",
+          "integer",
+          "generated"
+        ],
+        [
+          "idfulfilment_customer",
+          "integer",
+          "required"
+        ],
+        [
+          "subject_type",
+          "string",
+          "optional"
+        ],
+        [
+          "subject",
+          "object",
+          "generated"
+        ],
+        [
+          "kind",
+          "string",
+          "required"
+        ],
+        [
+          "description",
+          "string",
+          "optional"
+        ],
+        [
+          "amount",
+          "integer",
+          "optional"
+        ],
+        [
+          "price",
+          "float",
+          "required"
+        ],
+        [
+          "total",
+          "float",
+          "generated"
+        ],
+        [
+          "occurred_on",
+          "date",
+          "optional"
+        ],
+        [
+          "source",
+          "string",
+          "read-only"
+        ],
+        [
+          "iduser",
+          "integer",
+          "read-only"
+        ],
+        [
+          "reference",
+          "string",
+          "optional"
+        ],
+        [
+          "status",
+          "string",
+          "read-only"
+        ],
+        [
+          "idfulfilment_invoice",
+          "integer",
+          "read-only"
+        ],
+        [
+          "idcorrected_fulfilment_charge",
+          "integer",
+          "read-only"
+        ],
+        [
+          "created",
+          "datetime",
+          "read-only"
+        ],
+        [
+          "updated",
+          "datetime",
+          "read-only"
+        ]
+      ]
+    },
+    {
+      "heading": "Kinds",
+      "columns": [
+        "kind",
+        "charged for"
+      ],
+      "rows": [
+        [
+          "picklist",
+          "The work on a picklist, for example per line or per picked product"
+        ],
+        [
+          "shipment",
+          "A parcel of a shipment"
+        ],
+        [
+          "packaging",
+          "The packaging of a parcel"
+        ],
+        [
+          "return",
+          "The work on a return, for example per line or per returned product"
+        ],
+        [
+          "receipt",
+          "The work on a receipt, for example per line or per received product"
+        ],
+        [
+          "storage",
+          "Storage, for example per location in use on a day"
+        ],
+        [
+          "extra",
+          "A registration of an extra"
+        ],
+        [
+          "back_charge",
+          "Costs that are charged to you afterwards, for example by a carrier"
+        ],
+        [
+          "surcharge",
+          "A surcharge, like a fuel surcharge"
+        ],
+        [
+          "other",
+          "Everything else"
+        ]
+      ]
+    },
+    {
+      "heading": "Subjects",
+      "columns": [
+        "subject_type",
+        "subject"
+      ],
+      "rows": [
+        [
+          "picklist",
+          "idpicklist and picklistid"
+        ],
+        [
+          "parcel",
+          "idparcel , idshipment and tracking_code . A parcel is one of the parcels of a shipment . The idshipment is null when the parcel no longer exists"
+        ],
+        [
+          "return",
+          "idreturn and returnid"
+        ],
+        [
+          "receipt",
+          "idreceipt and receiptid"
+        ],
+        [
+          "extra_registration",
+          "idfulfilment_extra_registration , see registrations of extras"
+        ],
+        [
+          "fulfilment_customer",
+          "null"
+        ]
+      ]
+    },
+    {
+      "heading": "Charges that change",
+      "columns": [
+        "what happens",
+        "open charge from the rate list",
+        "open charge you added"
+      ],
+      "rows": [
+        [
+          "The work changes, like a received product that is reverted",
+          "The amount changes with it",
+          "Does not change"
+        ],
+        [
+          "Charges are recalculated in Picqer",
+          "Deleted and added again when the price is different, with a new idfulfilment_charge",
+          "Does not change"
+        ],
+        [
+          "The work goes to another fulfilment customer",
+          "Deleted. The new fulfilment customer gets a new charge with the prices of its own rate list",
+          "Goes to the new fulfilment customer, with the same idfulfilment_charge , amount and price"
+        ],
+        [
+          "The work is cancelled or deleted",
+          "Deleted",
+          "Deleted"
+        ]
+      ]
+    },
+    {
+      "heading": "Filters",
+      "columns": [
+        "attribute"
+      ],
+      "rows": [
+        [
+          "idfulfilment_customer"
+        ],
+        [
+          "status"
+        ],
+        [
+          "idfulfilment_invoice"
+        ],
+        [
+          "subject_type"
+        ],
+        [
+          "idsubject"
+        ],
+        [
+          "kind"
+        ],
+        [
+          "description"
+        ],
+        [
+          "reference"
+        ],
+        [
+          "end_date"
+        ],
+        [
+          "updated_after"
+        ],
+        [
+          "beforeid"
+        ]
+      ]
+    },
+    {
+      "heading": "Attributes",
+      "columns": [
+        "name",
+        "type",
+        "required"
+      ],
+      "rows": [
+        [
+          "idfulfilment_invoice",
+          "integer",
+          "generated"
+        ],
+        [
+          "idfulfilment_customer",
+          "integer",
+          "read-only"
+        ],
+        [
+          "start_date",
+          "date",
+          "read-only"
+        ],
+        [
+          "end_date",
+          "date",
+          "required"
+        ],
+        [
+          "total",
+          "float",
+          "read-only"
+        ],
+        [
+          "source",
+          "string",
+          "read-only"
+        ],
+        [
+          "iduser",
+          "integer",
+          "read-only"
+        ],
+        [
+          "created",
+          "datetime",
+          "read-only"
+        ],
+        [
+          "lines",
+          "array",
+          "read-only"
+        ],
+        [
+          "lines.kind",
+          "string",
+          "read-only"
+        ],
+        [
+          "lines.description",
+          "string",
+          "read-only"
+        ],
+        [
+          "lines.is_correction",
+          "boolean",
+          "read-only"
+        ],
+        [
+          "lines.amount",
+          "integer",
+          "read-only"
+        ],
+        [
+          "lines.unit_price",
+          "float",
+          "read-only"
+        ],
+        [
+          "lines.total",
+          "float",
+          "read-only"
+        ]
+      ]
+    },
+    {
+      "heading": "Filters",
+      "columns": [
+        "attribute"
+      ],
+      "rows": [
+        [
+          "idfulfilment_customer"
+        ],
+        [
+          "beforeid"
+        ]
+      ]
+    },
+    {
+      "heading": "Mark a period as invoiced",
+      "columns": [
+        "name",
+        "type",
+        "required"
+      ],
+      "rows": [
+        [
+          "end_date",
+          "date",
+          "required"
+        ],
+        [
+          "expected_total",
+          "float",
+          "optional"
+        ]
+      ]
+    }
+  ]
+}
